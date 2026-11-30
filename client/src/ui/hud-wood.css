@@ -118,3 +118,17 @@
   html .cam-btns .cam-rival[data-color] { --plank: color-mix(in srgb, var(--c) 80%, #6b5a48); --plank-hi: color-mix(in srgb, var(--c-hi) 78%, #8a7560); --plank-lo: color-mix(in srgb, var(--c-lo) 80%, #3a2a1c); }
   html .cam-btns .cam-rival[data-color="yellow"] { color: #fff6e2; text-shadow: 0 calc(2px * var(--u, 1)) 0 rgba(60, 40, 6, .8); }
 }
+
+/* ---- 4. the quest list: the pack's scroll (its rolled ends at the bottom), a safe gap from the screen edge ------------------------- */
+@media (pointer: fine) and (min-width: 900px) {
+  html .quests { left: calc(18px * var(--u, 1)); top: calc(var(--top-h, 60px) + 96px * var(--u, 1)); }
+  html.kf-tiny-frames .quests {
+    background: none; border-radius: 0; box-shadow: none;
+    border: solid transparent; border-width: calc(10px * var(--u, 1)) calc(14px * var(--u, 1)) calc(30px * var(--u, 1));
+    border-image: var(--kf-scroll-9) 128 fill / calc(10px * var(--u, 1)) calc(14px * var(--u, 1)) calc(30px * var(--u, 1)) / 0 stretch; image-rendering: pixelated;
+    filter: drop-shadow(0 calc(4px * var(--u, 1)) calc(5px * var(--u, 1)) rgba(0, 0, 0, .35));
+  }
+  html.kf-tiny-frames .quests header { padding-top: 0; border-bottom: calc(2px * var(--u, 1)) dashed rgba(122, 90, 54, .45); }
+  html.kf-tiny-frames .quests ul { padding-bottom: 0; }
+  html .quests header b { letter-spacing: .03em; }
+}
