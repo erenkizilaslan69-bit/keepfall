@@ -1,7 +1,7 @@
 # UI audit (masaüstü, en+tr+de) — HUD görsel turu sonrası triyaj (2026-11-30)
 
 Koşu: `PW_DIR=<playwright> node tools/ui-audit.mjs --devices desk1280,desk1920 --lang en,tr,de --url http://localhost:5176` (ahşap üst şerit, asılı zamanlayıcı, tabela direği, parşömen görevler, mini harita çerçevesi, vinyet, toprak tonlu düğmeler).
-- 534 ekran, 270 bulgu (3 dil; önceki 2 dillik koşu 172). Üst şerit, zamanlayıcı panosu, sağ düğmeler, görev rulosu ve mini harita için HİÇ bulgu yok (sağ düğme yazıları 15 dil × 2 boyutta taşmıyor: `tools/shot-hud.mjs` ölçümü).
+- 534 ekran, 270 bulgu (3 dil; önceki 2 dillik koşu 172). Üst şerit, zamanlayıcı panosu, sağ düğmeler, görev rulosu ve mini harita için HİÇ bulgu yok (sağ düğme yazıları taşmıyor: `tools/shot-hud.mjs` ölçümü tr/de 1280x720 + 1920x1080, diğer 13 dil 1280x720).
 - Kritiklerin hepsi bilinen araç yanılgısı: `console-error` 429 = dev sunucusunun istemci günlüğü hız sınırı; `covered` = Hakkında penceresi tasarım gereği ayarların üstünde.
 - Açık kalanlar (önceki turlardan): aynı anda 3–4 bildirim, HUD'da 12 px'lik küçük yazılar.
 
