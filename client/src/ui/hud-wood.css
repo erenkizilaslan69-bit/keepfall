@@ -132,3 +132,11 @@
   html.kf-tiny-frames .quests ul { padding-bottom: 0; }
   html .quests header b { letter-spacing: .03em; }
 }
+
+/* ---- 5. the minimap: wooden frame with a bronze rim, off the screen edge (the camera buttons move up with it) --------------------------- */
+@media (pointer: fine) and (min-width: 900px) {
+  html .kf-minimap { right: calc(18px * var(--u, 1)); bottom: calc(18px * var(--u, 1)); }
+  html.kf-tiny-frames .kf-minimap { box-shadow: inset 0 0 0 calc(3px * var(--u, 1)) #b0823a, inset 0 0 0 calc(5px * var(--u, 1)) #5a3a12, inset 0 0 calc(14px * var(--u, 1)) rgba(0, 0, 0, .55); }
+  html.kf-tiny-frames .kf-minimap > .minimap { border: calc(4px * var(--u, 1)) solid #8f6428; box-shadow: inset 0 0 0 calc(1px * var(--u, 1)) #e2b860, 0 0 0 calc(2px * var(--u, 1)) #3a2408; }
+  html .cam-btns { right: calc(14px * var(--u, 1)); bottom: calc(18px * var(--u, 1) + var(--kf-map) + 20px * var(--u, 1)); }
+}
