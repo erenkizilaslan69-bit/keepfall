@@ -49,7 +49,8 @@ export class TopBar {
       </div>
       <div class="tb-p"><div class="strip hit tb-players" data-f="players"></div></div>
       <div class="tb-k">
-        <div class="ribbon tb-clock hit ribbon-blue" data-f="clock"><b></b><small></small></div>
+        <div class="tb-board" data-f="board"><i class="tb-chain" aria-hidden="true"></i><i class="tb-chain" aria-hidden="true"></i>
+          <div class="ribbon tb-clock hit ribbon-blue" data-f="clock"><b></b><small></small></div></div>
         <div class="strip hit tb-icons">
           <button class="btn-round" data-settings title="${t('Ayarlar')}" aria-label="${t('Ayarlar')}">${gearSvg()}</button>
           <button class="btn-round" data-lang title="${langTitle()}" aria-label="${langTitle()}"><b>${langLabel()}</b></button>
@@ -133,6 +134,7 @@ export class TopBar {
     clockEl.classList.toggle('ribbon-blue', s.phase === 'preparation' && !s.eliminated);
     clockEl.classList.toggle('ribbon-red', s.phase === 'war' && !s.eliminated);
     clockEl.classList.toggle('ribbon-black', s.eliminated);
+    this.q('[data-f="board"]').dataset.phase = s.eliminated ? 'spectator' : s.phase === 'war' ? (s.war.famine ? 'famine' : 'war') : 'prep';
 
     const speed = this.q('[data-f="speed"]');
     speed.classList.toggle('hidden', !s.speedControl);

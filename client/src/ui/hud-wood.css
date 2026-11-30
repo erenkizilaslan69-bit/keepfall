@@ -43,3 +43,40 @@
   html .topbar .tb-icons { min-height: calc(36px * var(--u, 1)); }
   html .topbar .tb-c { display: none; }
 }
+
+/* ---- 2. the clock: a wooden board hanging on two chains under the right end of the strip; the time and the phase big and plain ----- */
+.tb-board { display: contents; }
+.tb-chain { display: none; }
+@media (pointer: fine) and (min-width: 900px) {
+  html { --board-w: calc(178px * var(--u, 1)); --board-drop: calc(16px * var(--u, 1)); }
+  html .topbar .tb-k { position: relative; }
+  html .topbar .tb-board {
+    display: block; position: absolute; right: calc(4px * var(--u, 1)); top: calc(100% + 12px * var(--u, 1) + var(--board-drop)); width: var(--board-w); z-index: 2;
+    filter: drop-shadow(0 calc(5px * var(--u, 1)) calc(5px * var(--u, 1)) rgba(0, 0, 0, .4));
+  }
+  html .topbar .tb-chain {
+    display: block; position: absolute; bottom: calc(100% - 4px * var(--u, 1)); width: calc(12px * var(--u, 1)); height: calc(var(--board-drop) + 22px * var(--u, 1));
+    background: var(--kf-chain) center top / calc(12px * var(--u, 1)) calc(12px * var(--u, 1)) repeat-y; image-rendering: pixelated;
+  }
+  html .topbar .tb-chain:first-child { left: calc(22px * var(--u, 1)); }
+  html .topbar .tb-chain:nth-child(2) { right: calc(22px * var(--u, 1)); }
+  html:not(.kf-tiny-frames) .topbar .tb-chain { background: repeating-linear-gradient(#8a95a1 0 5px, #2c1a0c 5px 7px); width: calc(5px * var(--u, 1)); }
+  /* the board: the pack's wooden table, the time in big cream letters, the phase under it */
+  html .topbar .tb-board .tb-clock {
+    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: calc(10px * var(--u, 1)); row-gap: 0;
+    width: 100%; min-height: 0; padding: calc(4px * var(--u, 1)) calc(10px * var(--u, 1)) calc(4px * var(--u, 1)) calc(8px * var(--u, 1));
+    clip-path: none; color: var(--kf-cream); text-shadow: 0 calc(2px * var(--u, 1)) 0 rgba(20, 10, 4, .85);
+    background: linear-gradient(#8a5a30, #6a4021); border: calc(3px * var(--u, 1)) solid var(--kf-wood-edge); border-radius: calc(6px * var(--u, 1));
+  }
+  html.kf-tiny-frames .topbar .tb-board .tb-clock {
+    border: calc(14px * var(--u, 1)) solid transparent; border-radius: 0; background: none;
+    border-image: var(--kf-wood-9) 128 fill / calc(14px * var(--u, 1)) / 0 stretch; image-rendering: pixelated;
+  }
+  html .topbar .tb-board .tb-clock::before { position: static; grid-row: 1 / span 2; transform: none; width: calc(30px * var(--u, 1)); height: calc(36px * var(--u, 1)); }
+  html .topbar .tb-board .tb-clock b { font-size: 2.1em; line-height: 1; letter-spacing: .03em; font-variant-numeric: tabular-nums; text-align: center; }
+  html .topbar .tb-board .tb-clock small { font-size: max(var(--fs-sm, 0px), .95em); line-height: 1.1; text-align: center; text-transform: uppercase; letter-spacing: .06em; color: #f1d58f; margin: 0; }
+  html .topbar .tb-board[data-phase="war"] .tb-clock small, html .topbar .tb-board[data-phase="famine"] .tb-clock small { color: #ffab8a; }
+  html .topbar .tb-board[data-phase="spectator"] .tb-clock small { color: #cfd4e0; }
+  /* the notes (famine, an army coming) stand to the left of the board, not over it */
+  html .notes { right: calc(var(--board-w) + 22px * var(--u, 1)); top: calc(var(--top-h, 60px) + 8px * var(--u, 1)); }
+}
