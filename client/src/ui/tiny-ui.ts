@@ -120,6 +120,18 @@ export function emblemCanvas(id: string, cell = 2): HTMLCanvasElement | null {
   return c;
 }
 
+/** A vertical post: the wooden table's left rim (outline, light edge, a little of the planks) and its mirror side by side, a tile that repeats downwards. */
+function poleTile(wood: HTMLImageElement): string {
+  const [c, g] = canvas(48, 64);
+  g.drawImage(wood, 44, 192, 24, 64, 0, 0, 24, 64);
+  g.save(); g.translate(48, 0); g.scale(-1, 1); g.drawImage(wood, 44, 192, 24, 64, 0, 0, 24, 64); g.restore();
+  return c.toDataURL('image/png');
+}
+
+/** One link and a half of an iron chain (repeats downwards), in the pack's outline-and-three-tones style. */
+const CHAIN: Grid = { palette: { o: O, l: '#c9d0d6', m: '#8a95a1', d: '#596470' }, rows: [
+  '..oooo..', '.ollmmo.', 'olo..odo', 'olo..odo', 'olo..odo', '.ommddo.', '..oooo..', '...oo...'] };
+
 let ready: Promise<void> | null = null;
 
 /** Builds the 9-slices, icons and emblems and hands them to CSS; resolves when done (also when the packs are missing). */
@@ -134,6 +146,11 @@ export function buildTinyUi(): Promise<void> {
       if (paper) set('--kf-paper-9', nineSlice(paper, [0, 128, 256], [64, 64, 64], [0, 128, 256], [64, 64, 64]));
       if (special) set('--kf-special-9', nineSlice(special, [0, 128, 256], [64, 64, 64], [0, 128, 256], [64, 64, 64]));
       if (wood) set('--kf-wood-9', nineSlice(wood, [0, 192, 320], [128, 64, 128], [0, 192, 320], [128, 64, 128]));
+      // the in-game HUD (ui/hud-wood.css): the pack's scroll (Banner) for the quest list, a signpost pole cut from the wooden table's edge, an iron chain link
+      const banner = await load(`${UI}Banners/Banner.png`);
+      if (banner) set('--kf-scroll-9', nineSlice(banner, [0, 192, 320], [128, 64, 128], [0, 192, 320], [128, 64, 128]));
+      if (wood) set('--kf-pole', poleTile(wood));
+      set('--kf-chain', drawGrid(CHAIN, 4, 32));
       document.documentElement.classList.toggle('kf-tiny-frames', !!(paper && special && wood));
     } catch (e) {
       console.warn('Tiny Swords arayüz parçaları kurulamadı.', e);
