@@ -1204,5 +1204,7 @@ const D: Record<string, string> = {
   "Zorluğu değiştirmek için tıkla": "Kliknij, aby zmienić poziom trudności",
   "(sonraki oyunda geçerli)": "(obowiązuje od następnej gry)",
   "Botun zorluğunu sadece odayı kuran değiştirebilir.": "Poziom trudności bota może zmienić tylko gospodarz.",
+  "Kenar gölgesi": "Cień krawędzi",
+  "(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)": "(w meczu lekko przyciemnia krawędzie ekranu; wyłącza się przy ograniczeniu efektów)",
 };
 export default D;

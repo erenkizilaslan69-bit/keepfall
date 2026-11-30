@@ -1204,5 +1204,7 @@ const D: Record<string, string> = {
   "Zorluğu değiştirmek için tıkla": "클릭해서 난이도 변경",
   "(sonraki oyunda geçerli)": "(다음 게임부터 적용)",
   "Botun zorluğunu sadece odayı kuran değiştirebilir.": "봇의 난이도는 방장만 바꿀 수 있습니다.",
+  "Kenar gölgesi": "가장자리 그림자",
+  "(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)": "(경기 중 화면 가장자리를 살짝 어둡게 해요. 효과를 줄이면 꺼져요)",
 };
 export default D;

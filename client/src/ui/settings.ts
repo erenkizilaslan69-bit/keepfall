@@ -1,7 +1,7 @@
 import { sfx } from '../audio';
 import { restartTutorial } from './tutorial';
 import { CRAZY } from '../crazy';
-import { playsFullRules, setFullRules, lowGraphics, setLowGraphics, setShowHints, showsHints, setReduceEffects, setShowFps, setShowMessages, showsFps, userReducesEffects, userShowsMessages, UI_SCALES, uiScalePref, setUiScalePref, filtersMild, setFilterMild } from '../prefs';
+import { playsFullRules, setFullRules, lowGraphics, setLowGraphics, setShowHints, showsHints, setReduceEffects, setShowFps, setShowMessages, showsFps, userReducesEffects, userShowsMessages, UI_SCALES, uiScalePref, setUiScalePref, filtersMild, setFilterMild, showsVignette, setShowVignette } from '../prefs';
 import { toggleGuide } from './guide';
 import { setLang, t, type Lang } from '../i18n';
 import { loadName, saveName } from '../identity';
@@ -160,6 +160,7 @@ export function toggleSettings(): void {
           <div class="set-row"><label for="set-scale">${t('Arayüz ölçeği')} <small>${t('(düğmelerin, pencerelerin ve yazıların boyutu)')}</small></label>
             <select id="set-scale" class="set-select">${UI_SCALES.map((v) => `<option value="${v}">${Math.round(v * 100)}%</option>`).join('')}</select></div>
           <div class="set-row"><label for="set-fx">${t('Efektleri azalt')} <small>${t('(kamera sarsıntısı, kıvılcım ve ok izleri)')}</small></label><input id="set-fx" type="checkbox" class="set-check"></div>
+          <div class="set-row"><label for="set-vignette">${t('Kenar gölgesi')} <small>${t('(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)')}</small></label><input id="set-vignette" type="checkbox" class="set-check"></div>
           <div class="set-row"><label for="set-fps">${t('FPS göster')} <small>${t('(köşede kare hızı ve sunucu gecikmesi)')}</small></label><input id="set-fps" type="checkbox" class="set-check"></div>
           <p class="muted small">${t('Haritaya yakınlaşmak için fare tekerleğini ya da sağ alttaki + / − düğmelerini kullan.')}</p>
         </section>
@@ -210,6 +211,7 @@ export function toggleSettings(): void {
     fx.checked = userReducesEffects();
     quality.value = lowGraphics() ? 'low' : 'high';
     fps.checked = showsFps();
+    q<HTMLInputElement>('#set-vignette').checked = showsVignette();
     msg.checked = userShowsMessages();
     hintsBox.checked = showsHints();
     q<HTMLInputElement>('#set-quests').checked = showsQuests();
@@ -229,6 +231,7 @@ export function toggleSettings(): void {
   mute.addEventListener('change', () => { sfx.setMuted(mute.checked); show(); });
   fx.addEventListener('change', () => setReduceEffects(fx.checked));
   fps.addEventListener('change', () => setShowFps(fps.checked));
+  q<HTMLInputElement>('#set-vignette').addEventListener('change', (e) => setShowVignette((e.target as HTMLInputElement).checked));
   msg.addEventListener('change', () => setShowMessages(msg.checked));
   hintsBox.addEventListener('change', () => setShowHints(hintsBox.checked));
   q<HTMLInputElement>('#set-quests').addEventListener('change', (e) => setShowQuests((e.target as HTMLInputElement).checked));

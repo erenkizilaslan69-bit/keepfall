@@ -1210,3 +1210,5 @@
 1210	Zorluğu değiştirmek için tıkla	Click to change the difficulty
 1211	(sonraki oyunda geçerli)	(applies from the next game)
 1212	Botun zorluğunu sadece odayı kuran değiştirebilir.	Only the host can change a bot's difficulty.
+1213	Kenar gölgesi	Edge shadow
+1214	(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)	(a soft darkening at the screen edges in a match; off when effects are reduced)

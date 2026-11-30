@@ -1204,5 +1204,7 @@ const D: Record<string, string> = {
   "Zorluğu değiştirmek için tıkla": "Натисни, щоб змінити складність",
   "(sonraki oyunda geçerli)": "(діє з наступної гри)",
   "Botun zorluğunu sadece odayı kuran değiştirebilir.": "Складність бота може змінювати лише господар кімнати.",
+  "Kenar gölgesi": "Затінення країв",
+  "(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)": "(у матчі краї екрана злегка затемнені; вимикається, коли ефекти зменшено)",
 };
 export default D;

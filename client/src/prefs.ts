@@ -2,14 +2,14 @@
 
 const KEY = 'keepfall.prefs';
 
-interface Prefs { reduceEffects: boolean; showFps: boolean; lowGraphics: boolean; showMessages: boolean; showHints: boolean; fullRules: boolean; uiScale?: number; /** mask ordinary swearing in envoy messages (the reader's choice; hate speech is always masked by the server) */ filterMild?: boolean }
+interface Prefs { reduceEffects: boolean; showFps: boolean; lowGraphics: boolean; showMessages: boolean; showHints: boolean; fullRules: boolean; uiScale?: number; /** mask ordinary swearing in envoy messages (the reader's choice; hate speech is always masked by the server) */ filterMild?: boolean; /** a soft darkening at the screen edges in the match (off with "Efektleri azalt" and low graphics too) */ vignette?: boolean }
 
 function load(): Prefs {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
     // A touch device (a phone) starts with low graphics until the player chooses otherwise.
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    return { reduceEffects: p.reduceEffects === true, showFps: p.showFps === true, lowGraphics: typeof p.lowGraphics === 'boolean' ? p.lowGraphics : touch, showMessages: p.showMessages !== false, showHints: p.showHints !== false, fullRules: p.fullRules === true, uiScale: typeof p.uiScale === 'number' ? p.uiScale : undefined, filterMild: p.filterMild !== false };
+    return { reduceEffects: p.reduceEffects === true, showFps: p.showFps === true, lowGraphics: typeof p.lowGraphics === 'boolean' ? p.lowGraphics : touch, showMessages: p.showMessages !== false, showHints: p.showHints !== false, fullRules: p.fullRules === true, uiScale: typeof p.uiScale === 'number' ? p.uiScale : undefined, filterMild: p.filterMild !== false, vignette: p.vignette !== false };
   } catch {
     return { reduceEffects: false, showFps: false, lowGraphics: false, showMessages: true, showHints: true, fullRules: false };
   }
@@ -89,6 +89,11 @@ export function setUiScalePref(scale: number): void {
 }
 
 /** "İpuçlarını göster": the short contextual tips (idle workers, low food, an army on its way ...). On by default. */
+/** The screen-edge vignette in the match: the player's setting (on by default); the stylesheet also drops it while effects are reduced (html.kf-calm). */
+export function showsVignette(): boolean { return prefs.vignette !== false; }
+export function applyVignette(): void { document.documentElement.classList.toggle('kf-vignette', showsVignette()); }
+export function setShowVignette(on: boolean): void { save({ ...prefs, vignette: on }); applyVignette(); }
+
 export function showsHints(): boolean { return prefs.showHints; }
 export function setShowHints(on: boolean): void { save({ ...prefs, showHints: on }); }
 /** "Tam kurallarla oyna": the first matches and the first challenge cards play by the starter rules (no kingdom abilities, fixed rows) unless this is on. */

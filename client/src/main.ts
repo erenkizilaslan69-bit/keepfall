@@ -53,7 +53,7 @@ import { setHostedShare, setSoloLobby } from './screens';
 import { initSteam, steamStatus } from './steam';
 import { modeMinutes, savedMode } from './ui/match-mode';
 import { crazyGameplay, crazyInstant, crazyInviteRoom, crazyLoaded, crazyRoom, crazyUsername, crazyVictory, initCrazy, onCrazyJoin, watchCrazySettings } from './crazy';
-import { countMatch, newPlayer, playsFullRules, setSiteChatOff } from './prefs';
+import { applyVignette, countMatch, newPlayer, playsFullRules, setSiteChatOff } from './prefs';
 import { countNormalMatch } from './prefs';
 import { guarded, installErrorReporting } from './error-report';
 import { ChallengeScreen, loadStars, nextOf, resultHtml, saveStars } from './ui/challenges';
@@ -867,6 +867,7 @@ async function main(): Promise<void> {
   enableNameSetting('', false); // (the name can always be changed in the settings; the single-player lobby has no name box)
   // the desktop (Electron) build is a window of its own, not a web page: no page scroll bar at the right edge (the wheel still scrolls a menu that is taller than the window)
   if ((window as unknown as { keepfallSteam?: unknown }).keepfallSteam) document.documentElement.classList.add('kf-desktop');
+  applyVignette();
   applyCalm(); // "Efektleri azalt" / low graphics: the interface's small movements are off
   // CrazyGames build only: loading starts here, before anything is fetched: the site's SDK (nothing happens anywhere else); loadingStop comes when the lobby is up.
   const onSite = await initCrazy();

@@ -140,3 +140,9 @@
   html.kf-tiny-frames .kf-minimap > .minimap { border: calc(4px * var(--u, 1)) solid #8f6428; box-shadow: inset 0 0 0 calc(1px * var(--u, 1)) #e2b860, 0 0 0 calc(2px * var(--u, 1)) #3a2408; }
   html .cam-btns { right: calc(14px * var(--u, 1)); bottom: calc(18px * var(--u, 1) + var(--kf-map) + 20px * var(--u, 1)); }
 }
+
+/* ---- 6. a soft vignette at the screen edges in the match (Ayarlar > Görüntü; off with "Efektleri azalt" / low graphics: html.kf-calm) -------- */
+html.kf-vignette.in-game:not(.kf-calm) .ui-root::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 58%, rgba(24, 14, 4, .3) 82%, rgba(16, 9, 2, .52) 100%);
+}

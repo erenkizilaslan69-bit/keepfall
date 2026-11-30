@@ -350,6 +350,8 @@ export const EN_GUIDE: Record<string, string> = {
   "Keepfall odama katıl: {0}": "Join my Keepfall room: {0}",
   "Sunucu yeniden başladı, maç kapandı. Ana menüye dönülüyor…": "The server restarted and the match is over. Going back to the main menu…",
   "Efektleri azalt": "Reduce effects",
+  "Kenar gölgesi": "Edge shadow",
+  "(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)": "(a soft darkening at the screen edges in a match; off when effects are reduced)",
   "(kamera sarsıntısı, kıvılcım ve ok izleri)": "(camera shake, sparks and arrow trails)",
   "Oyun hakkında": "About the game",
   "Gizlilik": "Privacy",
