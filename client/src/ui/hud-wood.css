@@ -146,3 +146,21 @@ html.kf-vignette.in-game:not(.kf-calm) .ui-root::before {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
   background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 58%, rgba(24, 14, 4, .3) 82%, rgba(16, 9, 2, .52) 100%);
 }
+
+/* ---- 7. the button colours, everywhere: a little more earth (slate blue, brick red, moss green); the primary actions keep the bright green and a
+   golden rim, so they stay the most eye-catching thing on their screen ------------------------------------------------------------------------- */
+.kf-btn, .btn, .btn-round { --c: #4d7898; --c-hi: #7ea4c0; --c-lo: #2b4a62; --edge: #13222e; }
+.btn-red, .kf-btn--danger { --c: #ad573c; --c-hi: #d4836a; --c-lo: #6b2b1b; --edge: #32130a; }
+.kf-btn--green { --c: #5b8a3e; --c-hi: #86b064; --c-lo: #345522; --edge: #142a0c; }
+.kf-btn--gold, .upgrade-box .kf-btn { --c: #c99a3a; --c-hi: #e8c97a; --c-lo: #82601e; --edge: #45300c; }
+.kf-btn[data-color="blue"] { --c: #4d7898; --c-hi: #7ea4c0; --c-lo: #2b4a62; --edge: #13222e; }
+.kf-btn[data-color="red"] { --c: #ad573c; --c-hi: #d4836a; --c-lo: #6b2b1b; --edge: #32130a; }
+/* (the rivals' own colours, .cam-rival / .kf-btn[data-color=yellow|purple], stay theirs: they tell the players apart) */
+#play, #start, #again {
+  --c: #4f9a3a; --c-hi: #8ad464; --c-lo: #2c5f1f; --edge: #12310b;
+  outline: calc(2px * var(--u, 1)) solid rgba(245, 215, 122, .85); outline-offset: calc(1px * var(--u, 1));
+  box-shadow: inset 0 calc(2px * var(--u, 1)) 0 rgba(255, 255, 255, .4), inset 0 calc(-3px * var(--u, 1)) 0 rgba(0, 0, 0, .16),
+    0 var(--d) 0 var(--c-lo), 0 var(--d) 0 calc(3px * var(--u, 1)) var(--edge), 0 0 calc(14px * var(--u, 1)) rgba(245, 215, 122, .45),
+    0 calc(var(--d) + 5px) calc(9px * var(--u, 1)) rgba(0, 0, 0, .35);
+}
+#play:disabled, #start:disabled { outline-color: transparent; }
