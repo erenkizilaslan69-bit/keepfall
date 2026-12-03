@@ -443,7 +443,7 @@ export class LobbyScreen {
               <div class="ucard-art"><canvas width="128" height="112"></canvas></div>
               <b class="ucard-name">${esc(tr(u.name))}</b>
               <span class="ucard-tag">${u.heal ? t('destek') : u.flank ? t('baskıncı') : u.backFirst ? t('kuşatma') : u.back ? t('menzilli') : t('yakın dövüş')}</span>
-              <span class="ucard-btns"><button class="btn small" data-a="flip" title="${t('Kartı çevir')}">${t('Çevir')}</button><button class="btn small ucard-pick" data-a="deckpick" aria-pressed="false">${t('Seç')}</button></span>
+              <span class="ucard-btns"><button class="btn small ucard-turn" data-a="flip" title="${t('Kartı çevir')}" aria-label="${t('Kartı çevir')}"><i class="ucard-turn-ico" aria-hidden="true">⟳</i><span class="ucard-turn-text">${t('Çevir')}</span></button><button class="btn small ucard-pick" data-a="deckpick" aria-pressed="false">${t('Seç')}</button></span>
             </div>
             <div class="ucard-face back">
               <b class="ucard-name">${esc(tr(u.name))}</b>
@@ -454,7 +454,7 @@ export class LobbyScreen {
               <p class="ucard-role">${esc(LobbyScreen.role(u))}</p>
               <p class="ucard-vs"><span class="good">${t('Yener')}</span> ${esc(u.strong.map(tr).join(', ') || '—')}</p>
               <p class="ucard-vs"><span class="bad">${t('Korkar')}</span> ${esc(u.weak.map(tr).join(', ') || '—')}</p>
-              <span class="ucard-btns"><button class="btn small" data-a="flip" title="${t('Kartı çevir')}">${t('Geri')}</button><button class="btn small ucard-pick" data-a="deckpick" aria-pressed="false">${t('Seç')}</button></span>
+              <span class="ucard-btns"><button class="btn small ucard-turn" data-a="flip" title="${t('Kartı çevir')}" aria-label="${t('Kartı çevir')}"><i class="ucard-turn-ico" aria-hidden="true">⟳</i><span class="ucard-turn-text">${t('Geri')}</span></button><button class="btn small ucard-pick" data-a="deckpick" aria-pressed="false">${t('Seç')}</button></span>
             </div>
           </div>
         </div>`).join('');
