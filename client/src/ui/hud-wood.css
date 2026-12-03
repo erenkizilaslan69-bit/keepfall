@@ -164,3 +164,12 @@ html.kf-vignette.in-game:not(.kf-calm) .ui-root::before {
     0 calc(var(--d) + 5px) calc(9px * var(--u, 1)) rgba(0, 0, 0, .35);
 }
 #play:disabled, #start:disabled { outline-color: transparent; }
+
+/* ---- lobby: the two main lobby buttons ("Maçı başlat", "Ana menüye dön" / "Odadan çık") read at 18 px or more at every screen size ---------- */
+.screen.lobby .lob-bottom #start, .screen.lobby .lob-bottom #leave { font-size: max(18px, calc(14px * var(--u, 1))); }
+/* the solo note beside them takes the rest of the row (one or two lines instead of a narrow four-line column that pushed the lobby off 720p) */
+@media (min-width: 1000px) {
+  .screen.lobby .lob-bottom #solo-note { flex: 1 1 0; min-width: 0; margin: 0; text-align: left; align-self: center; }
+  .screen.lobby .lob-bottom #start-hint:empty { display: none; }
+  .screen.lobby .lob-bottom .start { flex: 0 0 auto; }
+}
