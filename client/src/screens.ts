@@ -1,6 +1,6 @@
 import { sfx } from './audio';
 import { botMark, clock, COLOR_CSS, esc, fmt } from './format';
-import { inIframe, t, tr } from './i18n';
+import { inIframe, lang, t, tr } from './i18n';
 import { isTouch } from './ui/touch';
 import { countMatch, countNormalMatch, newPlayer } from './prefs';
 import { emblemHtml } from './ui/emblem';
@@ -30,7 +30,7 @@ export function setSoloLobby(on: boolean): void { soloLobby = on; }
 import { crazyActive, crazyInviteLink, crazyVictory } from './crazy';
 import { skinSelect } from './ui/select';
 import { profileHtml } from './ui/profile-look';
-import { isModeId, modeMinutes, modeName, modePickerHtml, paintModePicker, saveMode, savedMode, type MatchModeId } from './ui/match-mode';
+import { isModeId, modeDescription, modeMinutes, modeName, modePickerHtml, paintModePicker, saveMode, savedMode, type MatchModeId } from './ui/match-mode';
 
 // Plain-HTML screens around the game: home, lobby and the end screen, in the same parchment-and-ribbon
 // look as the in-game UI (ui/ui.css).
@@ -224,7 +224,7 @@ export class LobbyScreen {
   constructor(parent: HTMLElement, private readonly net: GameConnection, private readonly mySeat: number, room: RoomView,
     onName: (name: string) => void, onLeave: () => void) {
     const root = this.root = mount(parent, `
-      <div class="screen menu paper lobby">
+      <div class="screen menu paper lobby${soloLobby ? ' solo' : ''}">
         <button type="button" class="lob-crumb" data-a="leave" title="${esc(soloLobby ? t('Ana menüye dön') : t('Odadan çık'))} (Esc)"><span class="lob-crumb-arrow" aria-hidden="true">←</span> ${t('Lobi')} / <b>${soloLobby ? t('Tek kişilik maç') : `${t('Oda')} ${esc(room.code)}`}</b></button>
         <div class="lob-grid">
           <div class="lob-left">
@@ -272,6 +272,10 @@ export class LobbyScreen {
             <p class="muted small center" id="solo-note" hidden></p>
             <p class="muted small center" id="start-hint"></p>
           </div>
+          <div class="lob-info" id="lob-info"${soloLobby ? '' : ' hidden'}>
+            <p class="lob-mode-desc" id="mode-desc"></p>
+            <p class="lob-tip" aria-live="off"><b></b> <span></span></p>
+          </div>
         </div>
         <p class="error" id="error"></p>
       </div>`);
@@ -286,6 +290,7 @@ export class LobbyScreen {
       if (picked && isModeId(picked) && this.me(this.room!)?.isHost) {
         saveMode(picked);
         paintModePicker(this.q('#modebox'), picked, true);
+        this.q('#mode-desc').textContent = modeDescription(picked);
         this.show(await this.net.setMode(picked));
         return;
       }
@@ -388,8 +393,38 @@ export class LobbyScreen {
       onLeave();
     };
     window.addEventListener('keydown', onKey);
+    if (soloLobby) this.startTips();
     this.update(room);
     void this.setupDeck();
+  }
+
+  /** The single-player board's foot: one of the loading screen's tips (public/splash/splash-text.js, already in the page), a new one every 8 s. */
+  private startTips(): void {
+    type SplashText = Record<string, { ui?: { tip?: string }; tips?: string[] }>;
+    const all = (window as unknown as { KF_SPLASH_TEXT?: SplashText }).KF_SPLASH_TEXT;
+    const mine = all?.[lang] ?? all?.en;
+    const tips = mine?.tips ?? [];
+    const box = this.q('.lob-tip');
+    if (!tips.length) { box.hidden = true; return; }
+    box.querySelector('b')!.textContent = `${mine?.ui?.tip ?? t('İpucu')}:`;
+    let at = Math.floor(Math.random() * tips.length);
+    const text = box.querySelector('span')!;
+    // a tip that does not fit the space left on the board (a small window, a long language) is skipped for the next one; none fitting hides the box
+    const info = this.q('#lob-info');
+    const show = (): void => {
+      box.hidden = false;
+      for (let n = 0; n < tips.length; n++) {
+        text.textContent = tips[at++ % tips.length];
+        if (info.scrollHeight <= info.clientHeight + 1) return;
+      }
+      box.hidden = true;
+    };
+    show();
+    const timer = window.setInterval(() => {
+      if (!this.root.isConnected) { window.clearInterval(timer); return; }
+      box.classList.add('fade');
+      window.setTimeout(() => { show(); box.classList.remove('fade'); }, 350);
+    }, 8000);
   }
 
   /** "Fill empty seats with bots" (the host's choice, remembered in this browser). */
@@ -517,6 +552,7 @@ export class LobbyScreen {
     if (!box.firstElementChild) box.innerHTML = modePickerHtml(mode, isHost);
     else paintModePicker(box, mode, isHost);
     this.q('#modefield').setAttribute('title', isHost ? '' : t('Maç süresini yalnız oda sahibi seçer.'));
+    this.q('#mode-desc').textContent = modeDescription(mode);
     const start = this.q<HTMLButtonElement>('#start');
     start.classList.toggle('hidden', !isHost);
     this.q('#fill').classList.toggle('hidden', !isHost || soloLobby);

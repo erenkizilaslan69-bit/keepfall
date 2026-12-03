@@ -14,6 +14,12 @@ export const modeName = (m: MatchModeId): string => m === 'quick' ? t('Hızlı')
 /** "5+10": the preparation and the war, in minutes (language neutral). */
 export const modeMinutes = (m: MatchModeId): string => `${PREP_MINUTES[m]}+${WAR_MINUTES}`;
 export const modeTitle = (m: MatchModeId): string => t('Hazırlık {0} dk + savaş {1} dk', PREP_MINUTES[m], WAR_MINUTES);
+/** One line on what the length means, under the single-player board ("Standart: 10 dk hazırlık, 10 dk savaş. Daha büyük ordular."). */
+export const modeDescription = (m: MatchModeId): string => m === 'quick'
+  ? t('Hızlı: {0} dk hazırlık, {1} dk savaş. Kısa ve tempolu.', PREP_MINUTES[m], WAR_MINUTES)
+  : m === 'standard'
+    ? t('Standart: {0} dk hazırlık, {1} dk savaş. Daha büyük ordular.', PREP_MINUTES[m], WAR_MINUTES)
+    : t('Uzun: {0} dk hazırlık, {1} dk savaş. En büyük ordular, en çok plan.', PREP_MINUTES[m], WAR_MINUTES);
 
 const KEY = 'keepfall.matchMode';
 export function savedMode(): MatchModeId {

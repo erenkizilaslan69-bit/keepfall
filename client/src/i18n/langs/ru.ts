@@ -1212,5 +1212,8 @@ const D: Record<string, string> = {
   "Oyuncular": "Игроки",
   "Daha kolay": "Легче",
   "Daha zor": "Сложнее",
+  "Hızlı: {0} dk hazırlık, {1} dk savaş. Kısa ve tempolu.": "Быстрый: {0} мин подготовки, {1} мин войны. Коротко и динамично.",
+  "Standart: {0} dk hazırlık, {1} dk savaş. Daha büyük ordular.": "Стандартный: {0} мин подготовки, {1} мин войны. Армии больше.",
+  "Uzun: {0} dk hazırlık, {1} dk savaş. En büyük ordular, en çok plan.": "Долгий: {0} мин подготовки, {1} мин войны. Самые большие армии, больше всего планирования.",
 };
 export default D;

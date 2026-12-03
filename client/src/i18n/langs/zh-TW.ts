@@ -1212,5 +1212,8 @@ const D: Record<string, string> = {
   "Oyuncular": "玩家",
   "Daha kolay": "更簡單",
   "Daha zor": "更難",
+  "Hızlı: {0} dk hazırlık, {1} dk savaş. Kısa ve tempolu.": "快速：準備 {0} 分鐘，戰爭 {1} 分鐘。短小緊湊。",
+  "Standart: {0} dk hazırlık, {1} dk savaş. Daha büyük ordular.": "標準：準備 {0} 分鐘，戰爭 {1} 分鐘。軍隊更大。",
+  "Uzun: {0} dk hazırlık, {1} dk savaş. En büyük ordular, en çok plan.": "長：準備 {0} 分鐘，戰爭 {1} 分鐘。最大的軍隊，最多的謀劃。",
 };
 export default D;

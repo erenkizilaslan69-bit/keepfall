@@ -401,4 +401,7 @@ export const EN: Record<string, string> = {
   "Oyuncular": "Players",
   "Daha kolay": "Easier",
   "Daha zor": "Harder",
+  "Hızlı: {0} dk hazırlık, {1} dk savaş. Kısa ve tempolu.": "Quick: {0} min of preparation, {1} min of war. Short and fast-paced.",
+  "Standart: {0} dk hazırlık, {1} dk savaş. Daha büyük ordular.": "Standard: {0} min of preparation, {1} min of war. Bigger armies.",
+  "Uzun: {0} dk hazırlık, {1} dk savaş. En büyük ordular, en çok plan.": "Long: {0} min of preparation, {1} min of war. The biggest armies, the most planning.",
 };
