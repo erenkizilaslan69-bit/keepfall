@@ -59,7 +59,7 @@ const code = await a.js("document.querySelector('.title-ribbon .code').textConte
 let c = await calls(a);
 ok(c.includes('loadingStart') && c.includes('loadingStop'), 'loadingStart ... loadingStop around the load');
 ok(c.includes(`showInviteButton:${code}`) && c.includes(`"isJoinable":true`), `invite button shown for room ${code} (updateRoom isJoinable true)`);
-ok(await a.js("document.querySelector('#myname').value") === 'CrazyPlayer', 'the CrazyGames user name is the default player name');
+ok(await a.js("(document.querySelector('#players li.self .pname')?.textContent ?? '').includes('CrazyPlayer')") === true, 'the CrazyGames user name is the default player name'); // (the lobby has no name box: the name is in Settings > Game)
 await a.js("document.querySelector('[data-a=copylink]').click(); 1");
 await sleep(500);
 // 2. a friend opens the invitation: getInviteParam('room') joins directly

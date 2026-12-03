@@ -214,3 +214,17 @@
   .screen.lobby .lob-tip b { color: #7a4a25; font-weight: 700; }
   .screen.lobby .lob-tip.fade { opacity: 0; }
 }
+
+/* ---- 8. multiplayer foot, simpler: "Boş yerleri botla doldur" + its level on one row, then "Hazırım" and "MAÇI BAŞLAT" (the host's), the
+   "N oyuncu henüz hazır değil" line right under them, "Odadan çık" at the very bottom (the name lives in Settings > Game) ------------------------ */
+@media (pointer: fine) and (min-width: 1000px) {
+  .screen.lobby:not(.solo) .lob-bottom { row-gap: calc(6px * var(--u, 1)); }
+  .screen.lobby:not(.solo) .lob-bottom .fill { order: 1; flex: 1 1 100%; justify-content: center; }
+  .screen.lobby:not(.solo) .lob-bottom #ready { order: 2; flex: 0 0 auto; min-height: calc(50px * var(--u, 1)); }
+  .screen.lobby:not(.solo) .lob-bottom .start { order: 3; flex: 1 1 0; min-width: 0; }
+  .screen.lobby:not(.solo) .lob-bottom .start .btn.wide { width: 100%; }
+  .screen.lobby:not(.solo) .lob-bottom .start.hidden, .screen.lobby:not(.solo) .lob-bottom .start:has(#start.hidden) { display: none; }
+  .screen.lobby:not(.solo) .lob-bottom #start-hint { order: 4; flex: 1 1 100%; text-align: center; }
+  .screen.lobby:not(.solo) .lob-bottom #leave { order: 5; flex: 0 0 auto; margin: calc(2px * var(--u, 1)) calc(50% - 50%) 0; }
+  .screen.lobby:not(.solo) .lob-bottom::after { content: ''; order: 4; flex: 1 1 100%; height: 0; } /* (a line break before "Odadan çık") */
+}

@@ -238,7 +238,7 @@ export function toggleSettings(): void {
   const nameBox = overlay.querySelector<HTMLInputElement>('#set-name');
   if (nameBox) {
     nameBox.value = loadName();
-    nameBox.addEventListener('change', () => saveName(nameBox.value.trim()));
+    nameBox.addEventListener('change', () => { saveName(nameBox.value.trim()); window.dispatchEvent(new CustomEvent('keepfall:name', { detail: nameBox.value.trim() })); }); // (an open lobby takes it at once)
   }
   const mild = q<HTMLInputElement>('#set-mild');
   mild.checked = filtersMild();

@@ -29,7 +29,7 @@ for (const lang of LANGS) {
     check(st.fillHidden, `${lang}: no "fill empty seats" row`);
     check(st.doors === 0, `${lang}: no Steam lobby / LAN door was asked for`, String(st.doors));
     check(st.deckCount === '4/4', `${lang}: the last deck is selected`, st.deckCount);
-    const lean = JSON.parse(await b.js(`JSON.stringify({ tags: [...document.querySelectorAll('#players li:not(.empty) .tags')].map((t) => t.textContent.trim()).join('|'), name: document.querySelector('#myname').closest('label').classList.contains('hidden'), leave: document.querySelector('#leave').textContent.trim(), note: !document.querySelector('#solo-note').hidden })`));
+    const lean = JSON.parse(await b.js(`JSON.stringify({ tags: [...document.querySelectorAll('#players li:not(.empty) .tags')].map((t) => t.textContent.trim()).join('|'), name: !document.querySelector('#myname') || document.querySelector('#myname').closest('label').classList.contains('hidden'), leave: document.querySelector('#leave').textContent.trim(), note: !document.querySelector('#solo-note').hidden })`));
     check(!/host|oda sahibi|ready|hazır/i.test(lean.tags) && lean.name, `${lang}: no host / ready tags, no name box`, lean.tags);
     check(/menu|menü/i.test(lean.leave), `${lang}: the leave button says "back to the main menu"`, lean.leave);
     check(!lean.note, `${lang}: an experienced player gets no "easy for your first matches" note`);

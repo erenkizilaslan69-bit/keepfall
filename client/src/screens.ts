@@ -222,7 +222,7 @@ export class LobbyScreen {
   private modeOffered = false;
 
   constructor(parent: HTMLElement, private readonly net: GameConnection, private readonly mySeat: number, room: RoomView,
-    onName: (name: string) => void, onLeave: () => void) {
+    _onName: (name: string) => void, onLeave: () => void) { // (the name is changed in Settings > Game; the lobby has no name box)
     const root = this.root = mount(parent, `
       <div class="screen menu paper lobby${soloLobby ? ' solo' : ''}">
         <button type="button" class="lob-crumb" data-a="leave" title="${esc(soloLobby ? t('Ana menüye dön') : t('Odadan çık'))} (Esc)"><span class="lob-crumb-arrow" aria-hidden="true">←</span> ${t('Lobi')} / <b>${soloLobby ? t('Tek kişilik maç') : `${t('Oda')} ${esc(room.code)}`}</b></button>
@@ -259,7 +259,6 @@ export class LobbyScreen {
             </div>
           </div>
           <div class="lob-bottom">
-            <label class="field${soloLobby ? ' hidden' : ''}">${t('Adın')} <input id="myname" maxlength="16"></label>
             <div class="fill hidden" id="fill">
               <label class="check"><input type="checkbox" id="fillbots"> ${t('Boş yerleri botla doldur')}</label>
               <select id="filllevel" aria-label="${t('Bot zorluğu')}"><option value="easy">${t('Kolay')}</option><option value="medium">${t('Orta')}</option><option value="hard">${t('Zor')}</option></select>
@@ -280,11 +279,6 @@ export class LobbyScreen {
         <p class="error" id="error"></p>
       </div>`);
 
-    const nameInput = this.q<HTMLInputElement>('#myname');
-    nameInput.addEventListener('change', async () => {
-      onName(nameInput.value);
-      this.show(await this.net.setName(nameInput.value));
-    });
     root.addEventListener('click', async (e) => {
       const picked = (e.target as HTMLElement).closest<HTMLButtonElement>('.mode-btn')?.dataset.mode;
       if (picked && isModeId(picked) && this.me(this.room!)?.isHost) {
@@ -393,6 +387,13 @@ export class LobbyScreen {
       onLeave();
     };
     window.addEventListener('keydown', onKey);
+    // a name changed in Settings > Game while waiting here is the room's name for me at once (the lobby has no name box of its own)
+    const onName = (e: Event): void => {
+      if (!root.isConnected) { window.removeEventListener('keepfall:name', onName); return; }
+      const name = String((e as CustomEvent).detail ?? '').trim();
+      if (name) void this.net.setName(name).then((r) => this.show(r));
+    };
+    window.addEventListener('keepfall:name', onName);
     if (soloLobby) this.startTips();
     this.update(room);
     void this.setupDeck();
@@ -538,8 +539,6 @@ export class LobbyScreen {
       // A host alone in the room (nobody else, no bot yet) learns how to test on their own.
       + (me?.isHost && room.players.length === 1 ? `<li class="lobby-tip" role="note">💡 ${t('Tek başına mı test ediyorsun? Boş yerlerin yanındaki <b>Kolay / Orta / Zor</b> düğmeleriyle bot (yapay zekâ) ekleyebilirsin!')}</li>` : '');
 
-    const nameInput = this.q<HTMLInputElement>('#myname');
-    if (me && document.activeElement !== nameInput) nameInput.value = me.name;
     const ready = this.q<HTMLButtonElement>('#ready');
     ready.textContent = me?.ready ? t('Hazırım ✓') : t('Hazırım');
     ready.classList.toggle('btn-red', !!me?.ready);
