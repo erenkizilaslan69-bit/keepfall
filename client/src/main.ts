@@ -33,7 +33,7 @@ import { Minimap } from './minimap';
 import { EndScreen, HomeScreen, LobbyScreen } from './screens';
 import { setBotSeats } from './format';
 import { lang, t, tr } from './i18n';
-import { installTouch } from './ui/touch';
+import { inputSummary, installTouch } from './ui/touch';
 import { startDiagnostics, watchGlContext } from './diagnostics';
 import { PROTOCOL } from './net';
 import { music, sfx, soundUrls } from './audio';
@@ -885,6 +885,7 @@ async function main(): Promise<void> {
   // can stall in a background tab, and it switches itself on whenever it is ready.
   const desktop = !!(window as unknown as { keepfallSteam?: unknown }).keepfallSteam;
   (window as unknown as { keepfallSteam?: { rememberLang?: (code: string) => unknown } }).keepfallSteam?.rememberLang?.(lang); // the shell's own loading page speaks it next time
+  (window as unknown as { keepfallSteam?: { logInput?: (text: string) => unknown } }).keepfallSteam?.logInput?.(inputSummary()); // (the shell's log says which layout was chosen and why)
   const uiArt = Promise.race([loadUiArt(), new Promise((resolve) => setTimeout(resolve, 2500))]);
   loading = Promise.all([
     loadCounted('images', [() => uiArt, () => document.fonts.ready, ...sceneryFiles().map(loadImage)]),

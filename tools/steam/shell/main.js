@@ -169,6 +169,7 @@ const LANGS = ['en', 'tr', 'zh-CN', 'zh-TW', 'ru', 'es-ES', 'es-419', 'pt-BR', '
 const langFile = () => path.join(app.getPath('userData'), 'lang.txt');
 ipcMain.handle('shell:lang', (_e, code) => { if (LANGS.includes(String(code))) { try { fs.writeFileSync(langFile(), String(code)); } catch { /* a nicety */ } } return true; });
 ipcMain.handle('shell:retry', () => { if (!serverReady) void bringUpServer(); return true; });
+ipcMain.handle('shell:input', (_e, text) => { log('input ' + String(text).slice(0, 300)); return true; });
 function savedLang() {
   try { const c = fs.readFileSync(langFile(), 'utf8').trim(); if (LANGS.includes(c)) return c; } catch { /* first launch */ }
   const loc = String(app.getLocale() || 'en');

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { GameConnection } from './net';
 import { errorCounts, reportDiag } from './error-report';
+import { inputSummary, isTouch } from './ui/input-mode';
 
 // What the game costs the device, in numbers: textures (and the memory they take on the GPU: width x height x 4), objects in the scene, DOM nodes, JS heap
 // (where the browser says), frame rate, ping, connection. Shown in a corner with ?debug=1, and sent to the server log every 30 seconds in a match
@@ -14,7 +15,7 @@ function device(): Record<string, unknown> {
   const ua = navigator.userAgent;
   const os = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : 'other';
   const browser = /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'other';
-  return { os, browser, screen: `${screen.width}x${screen.height}`, inner: `${innerWidth}x${innerHeight}`, dpr: window.devicePixelRatio, touch: matchMedia('(pointer: coarse)').matches };
+  return { os, browser, screen: `${screen.width}x${screen.height}`, inner: `${innerWidth}x${innerHeight}`, dpr: window.devicePixelRatio, touch: isTouch(), input: inputSummary() };
 }
 
 export function snapshot(src: DiagSource): Record<string, unknown> {
@@ -83,7 +84,8 @@ export function startDiagnostics(src: DiagSource): void {
   const inGame = () => document.documentElement.classList.contains('in-game');
 
   setInterval(async () => {
-    if (!panel || !inGame()) return;
+    if (!panel) return;
+    if (!inGame()) { panel.textContent = Object.entries(device()).map(([k, v]) => `${k}: ${v}`).join('\n'); return; } // (in the menus: the device and the chosen layout)
     const s = snapshot(src);
     const sc = src.scene(), game = src.game();
     if (sc) hookTouch(sc);

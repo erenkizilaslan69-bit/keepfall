@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('keepfallSteam', {
   // the loading screen: the language for the next launch's loading screen; "Try again" when the game server did not start
   rememberLang: (code) => ipcRenderer.invoke('shell:lang', code),
   retryServer: () => ipcRenderer.invoke('shell:retry'),
+  // which layout the page chose (mouse / touch) and why: one line in the shell's log
+  logInput: (text) => ipcRenderer.invoke('shell:input', String(text).slice(0, 300)),
   // the window's full screen (borderless; remembered by the shell; F11 / Alt+Enter toggle it there too)
   fullscreen: {
     get: () => ipcRenderer.invoke('shell:fullscreen-get'),
