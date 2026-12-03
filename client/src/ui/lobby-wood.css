@@ -161,3 +161,18 @@
   .screen.lobby .deck-cards:has(.ucard.on) .ucard:not(.on):not(:hover) { filter: saturate(.7) brightness(.93); }
   .screen.lobby .ucard.dim:not(:hover) { filter: saturate(.55) brightness(.88); opacity: 1; }
 }
+
+/* ---- 5. "← Lobi / Tek kişilik maç" in the top-left corner: the way back (Esc does the same) -------------------------------------------------- */
+.lob-crumb { display: none; }
+@media (pointer: fine) and (min-width: 1000px) {
+  .screen.lobby .lob-crumb {
+    display: inline-flex; align-items: baseline; gap: calc(8px * var(--u, 1)); position: fixed; left: calc(18px * var(--u, 1)); top: calc(10px * var(--u, 1)); z-index: 6;
+    padding: calc(4px * var(--u, 1)) calc(10px * var(--u, 1)); background: none; border: 0; cursor: pointer;
+    font-family: var(--font-display, inherit); font-size: max(18px, calc(20px * var(--u, 1))); color: #fff3d0;
+    text-shadow: 0 calc(2px * var(--u, 1)) 0 #2a1a0c, 0 0 calc(4px * var(--u, 1)) rgba(0, 0, 0, .55);
+  }
+  .screen.lobby .lob-crumb b { font-weight: 400; color: #f5c84a; }
+  .screen.lobby .lob-crumb-arrow { color: #f5c84a; font-size: 1.15em; transition: transform .15s; }
+  .screen.lobby .lob-crumb:hover .lob-crumb-arrow { transform: translateX(calc(-3px * var(--u, 1))); }
+  .screen.lobby .lob-crumb:focus-visible { outline: calc(2px * var(--u, 1)) solid #f5c84a; outline-offset: calc(2px * var(--u, 1)); }
+}

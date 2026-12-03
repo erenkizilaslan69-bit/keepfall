@@ -225,6 +225,7 @@ export class LobbyScreen {
     onName: (name: string) => void, onLeave: () => void) {
     const root = this.root = mount(parent, `
       <div class="screen menu paper lobby">
+        <button type="button" class="lob-crumb" data-a="leave" title="${esc(soloLobby ? t('Ana menüye dön') : t('Odadan çık'))} (Esc)"><span class="lob-crumb-arrow" aria-hidden="true">←</span> ${t('Lobi')} / <b>${soloLobby ? t('Tek kişilik maç') : `${t('Oda')} ${esc(room.code)}`}</b></button>
         <div class="lob-grid">
           <div class="lob-left">
             ${logoHtml()}
@@ -379,6 +380,14 @@ export class LobbyScreen {
       try { localStorage.setItem('keepfall.fill', JSON.stringify(this.fill())); } catch { /* fine */ }
       if (this.room) this.update(this.room);
     });
+    // Esc goes back like the "← Lobi" path in the corner (a window, list or the settings on top close first: they stop the key)
+    const onKey = (e: KeyboardEvent): void => {
+      if (!root.isConnected) { window.removeEventListener('keydown', onKey); return; }
+      if (e.key !== 'Escape' || e.defaultPrevented || (e.target as HTMLElement)?.closest?.('input, select, textarea')) return;
+      if (document.querySelector('.info-overlay, .kf-select-list, .settings-overlay, .guide-overlay, .kf-confirm')) return;
+      onLeave();
+    };
+    window.addEventListener('keydown', onKey);
     this.update(room);
     void this.setupDeck();
   }
