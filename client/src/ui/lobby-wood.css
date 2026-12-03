@@ -139,7 +139,7 @@
   }
   .screen.lobby .deck-cards { grid-template-columns: repeat(4, 1fr); gap: calc(10px * var(--u, 1)); flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); }
   .screen.lobby .deck-cards .ucard { aspect-ratio: auto; height: 100%; min-height: 0; }
-  .screen.lobby .deck-cards .ucard-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .screen.lobby .deck-cards .ucard-name { max-width: 100%; line-height: 1.05; font-size: max(var(--fs-xs, 0px), .88em); letter-spacing: -.02em; } /* (a long name such as "Schwertkämpfer" fits the narrow card; two-word names break at the space) */
   .screen.lobby .deck-cards .ucard-name, .screen.lobby .deck-cards .ucard-tag, .screen.lobby .deck-cards .ucard-btns, .screen.lobby .deck-cards .ucard-vs, .screen.lobby .deck-cards dl { flex-shrink: 0; }
   /* "Çevir" is a turn-round icon (its name stays in the tooltip), so "Seç / Seçili" keeps one row in every language */
   .screen.lobby .deck-cards .ucard-btns { flex-wrap: nowrap; }
