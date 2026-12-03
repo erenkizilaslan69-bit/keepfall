@@ -266,7 +266,7 @@ export class LobbyScreen {
             <button class="btn${soloLobby ? ' hidden' : ''}" data-a="ready" id="ready"></button>
             <button class="btn" data-a="leave" id="leave">${soloLobby ? t('Ana menüye dön') : t('Odadan çık')}</button>
             <div class="start">
-              <button data-a="start" id="start" class="btn btn-red wide">${t('Maçı başlat')}</button>
+              <button data-a="start" id="start" class="btn wide">${t('Maçı başlat')}</button>
             </div>
             <p class="muted small center" id="solo-note" hidden></p>
             <p class="muted small center" id="start-hint"></p>

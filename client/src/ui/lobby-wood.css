@@ -91,3 +91,18 @@
 }
 .bot-pick .bot-level:hover { background: linear-gradient(#fff4d6, #ecdaaa); }
 .bot-pick .bot-level:focus-visible { outline: calc(2px * var(--u, 1)) solid #3f86c7; outline-offset: calc(1px * var(--u, 1)); }
+
+/* ---- 3. the board's foot: a big green-and-gold "MAÇI BAŞLAT" (hud-wood.css colours; never red), "Ana menüye dön" smaller under it ------------- */
+.screen.lobby .lob-bottom #start { font-size: max(22px, calc(17px * var(--u, 1))); text-transform: uppercase; letter-spacing: .03em; }
+@media (pointer: fine) and (min-width: 1000px) {
+  .screen.lobby .lob-bottom { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(8px * var(--u, 1)); padding-top: calc(6px * var(--u, 1)); }
+  .screen.lobby .lob-bottom .field { order: 1; }
+  .screen.lobby .lob-bottom #ready { order: 2; flex: 0 0 auto; }
+  .screen.lobby .lob-bottom .fill { order: 3; flex: 1 1 100%; justify-content: center; color: #f3e2b8; }
+  .screen.lobby .lob-bottom .start { order: 4; flex: 1 1 100%; display: flex; justify-content: center; }
+  .screen.lobby .lob-bottom .start .btn.wide { width: min(100%, calc(380px * var(--u, 1))); min-height: calc(50px * var(--u, 1)); }
+  .screen.lobby .lob-bottom #leave { order: 5; flex: 0 0 auto; font-size: max(18px, calc(13px * var(--u, 1))); }
+  .screen.lobby .lob-bottom #solo-note, .screen.lobby .lob-bottom #start-hint { order: 6; flex: 1 1 calc(140px * var(--u, 1)); min-width: 0; margin: 0; text-align: left; color: #ead9b4; align-self: center; line-height: 1.25; }
+  .screen.lobby .lob-bottom #start-hint:empty, .screen.lobby .lob-bottom #solo-note[hidden] { display: none; }
+  .screen.lobby .error { position: relative; z-index: 2; }
+}
