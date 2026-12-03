@@ -12,6 +12,12 @@ contextBridge.exposeInMainWorld('keepfallSteam', {
   // the loading screen: the language for the next launch's loading screen; "Try again" when the game server did not start
   rememberLang: (code) => ipcRenderer.invoke('shell:lang', code),
   retryServer: () => ipcRenderer.invoke('shell:retry'),
+  // the window's full screen (borderless; remembered by the shell; F11 / Alt+Enter toggle it there too)
+  fullscreen: {
+    get: () => ipcRenderer.invoke('shell:fullscreen-get'),
+    set: (on) => ipcRenderer.invoke('shell:fullscreen-set', on === true),
+    onChange: (handler) => { ipcRenderer.on('shell:fullscreen', (_e, on) => { try { handler(on === true); } catch { /* the page's business */ } }); },
+  },
   // Friend-hosted multiplayer (mp.js): the room's maker is the server, friends come over LAN / direct IP or Steam.
   mp: {
     info: () => ipcRenderer.invoke('mp:info'),

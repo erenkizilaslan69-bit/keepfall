@@ -6,7 +6,7 @@
 //  - the server is stopped when the window closes (and stops itself if this process is killed: KEEPFALL_PARENT_PID);
 //  - Steamworks (steamworks.js) is started only when an app id is configured and the SDK is present; otherwise the bridge answers "not available";
 //  - friend-hosted multiplayer (mp.js): the player who makes a room is the server; friends come in over LAN / direct IP or over Steam's relay.
-const { app, BrowserWindow, dialog, ipcMain, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, screen, session } = require('electron');
 const { spawn, execFileSync } = require('node:child_process');
 const net = require('node:net');
 const http = require('node:http');
@@ -215,16 +215,81 @@ function tellGuestsWeLeave() {
   });
 }
 
+// ---------- where the window goes: full screen (the default), or the last window size and place ----------
+// <userData>/window.json { fullscreen, bounds: {x, y, width, height}, maximized }. Full screen is Electron's borderless one (a window the size of the
+// monitor: Alt+Tab works, the resolution is never changed). The game opens on the monitor it was last on. Test hook: KEEPFALL_FULLSCREEN=0 / 1.
+const placeFile = () => path.join(app.getPath('userData'), 'window.json');
+let place = {};
+let placeTimer = null;
+function loadPlace() { try { const p = JSON.parse(fs.readFileSync(placeFile(), 'utf8')); place = p && typeof p === 'object' ? p : {}; } catch { place = {}; } }
+function savePlace() { clearTimeout(placeTimer); placeTimer = null; try { fs.writeFileSync(placeFile(), JSON.stringify(place)); } catch { /* a nicety */ } }
+const savePlaceSoon = () => { clearTimeout(placeTimer); placeTimer = setTimeout(savePlace, 400); };
+const goodBounds = (b) => !!b && ['x', 'y', 'width', 'height'].every((k) => Number.isFinite(b[k])) && b.width >= 400 && b.height >= 300;
+const overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+/** A window of 80 % of the monitor's free area, in its middle. */
+function centred(area) {
+  const width = Math.max(960, Math.min(area.width, Math.round(area.width * 0.8))), height = Math.max(540, Math.min(area.height, Math.round(area.height * 0.8)));
+  return { x: area.x + Math.round((area.width - width) / 2), y: area.y + Math.round((area.height - height) / 2), width, height };
+}
+/** The window's size and place to start with: the last one if it still lies (mostly) on a monitor, else 80 % of the primary one, centred. */
+function startBounds() {
+  const b = goodBounds(place.bounds) ? place.bounds : null;
+  if (b) {
+    const area = screen.getDisplayMatching(b).workArea;
+    if (overlap(b, area) >= 0.5 * b.width * b.height) {
+      const width = Math.min(b.width, area.width), height = Math.min(b.height, area.height);
+      return { x: Math.min(Math.max(b.x, area.x), area.x + area.width - width), y: Math.min(Math.max(b.y, area.y), area.y + area.height - height), width, height };
+    }
+  }
+  return centred(screen.getPrimaryDisplay().workArea);
+}
+function startsFullScreen() {
+  if (process.env.KEEPFALL_FULLSCREEN === '0') return false;
+  if (process.env.KEEPFALL_FULLSCREEN === '1') return true;
+  return place.fullscreen !== false;
+}
+ipcMain.handle('shell:fullscreen-get', () => !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()));
+ipcMain.handle('shell:fullscreen-set', (_e, on) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setFullScreen(on === true); return true; });
+
 // ---------- window ----------
 function createWindow() {
+  loadPlace();
+  const bounds = startBounds(), full = startsFullScreen();
   const win = new BrowserWindow({
-    width: 1280, height: 720, minWidth: 960, minHeight: 540, show: false, backgroundColor: '#1b1612', autoHideMenuBar: true, title: 'Keepfall',
+    ...bounds, fullscreen: full, minWidth: 960, minHeight: 540, show: false, backgroundColor: '#1b1612', autoHideMenuBar: true, title: 'Keepfall',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
+  log('window ' + (full ? 'fullscreen' : 'windowed') + ' ' + JSON.stringify(bounds));
+  if (!full && place.maximized === true) win.maximize();
+  // full screen on/off (F11, Alt+Enter, the settings' box) is remembered and told to the page (its settings box follows at once)
+  const tellFull = () => {
+    if (win.isDestroyed()) return;
+    place.fullscreen = win.isFullScreen(); savePlaceSoon();
+    win.webContents.send('shell:fullscreen', place.fullscreen);
+    log('fullscreen ' + place.fullscreen);
+  };
+  win.on('enter-full-screen', tellFull);
+  win.on('leave-full-screen', tellFull);
+  // the window's own size and place (not the full-screen one); moved to another monitor while in full screen: the window goes there too, centred
+  const keepPlace = () => {
+    if (win.isDestroyed() || win.isMinimized()) return;
+    if (win.isFullScreen()) {
+      const now = screen.getDisplayMatching(win.getBounds());
+      if (goodBounds(place.bounds) && screen.getDisplayMatching(place.bounds).id !== now.id) { place.bounds = centred(now.workArea); savePlaceSoon(); }
+      return;
+    }
+    place.maximized = win.isMaximized();
+    if (!place.maximized) place.bounds = win.getNormalBounds();
+    savePlaceSoon();
+  };
+  win.on('resize', keepPlace);
+  win.on('move', keepPlace);
+  win.on('maximize', keepPlace);
+  win.on('unmaximize', keepPlace);
   win.removeMenu();
   mainWindow = win;
   win.once('ready-to-show', () => { win.show(); log('window-shown ' + (Date.now() - t0) + 'ms'); });
-  win.on('closed', () => { mainWindow = null; });
+  win.on('closed', () => { mainWindow = null; savePlace(); });
   let farewell = false;
   win.on('close', (e) => {
     if (farewell || !mp || !mp.isHosting()) return;
@@ -244,7 +309,11 @@ function createWindow() {
   });
   win.webContents.on('will-navigate', (e, url) => { if (new URL(url).host !== HOST) e.preventDefault(); });
   win.webContents.on('before-input-event', (e, input) => {
-    if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
+    // F11 and Alt+Enter: full screen on / off
+    if (input.type === 'keyDown' && (input.key === 'F11' || (input.key === 'Enter' && input.alt && !input.control && !input.meta))) {
+      if (!input.isAutoRepeat) win.setFullScreen(!win.isFullScreen());
+      e.preventDefault();
+    }
   });
   showSplash(win); // the loading screen at once (a local file); the game's page follows when its server answers
   return win;

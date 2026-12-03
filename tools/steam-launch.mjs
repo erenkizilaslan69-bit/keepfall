@@ -16,7 +16,7 @@ export async function launch(label, cdpPort, steamAppId = '', userData = userDat
   if (!existsSync(exe)) throw new Error('Run node tools/pack-steam.mjs first.');
   const log = join(userData, `${label}.log`);
   writeFileSync(log, '');
-  const child = spawn(exe, [`--remote-debugging-port=${cdpPort}`, `--user-data-dir=${userData}`], { stdio: 'ignore', env: { ...process.env, KEEPFALL_SHELL_LOG: log, KEEPFALL_STEAM_APPID: steamAppId } });
+  const child = spawn(exe, [`--remote-debugging-port=${cdpPort}`, `--user-data-dir=${userData}`], { stdio: 'ignore', env: { KEEPFALL_FULLSCREEN: '0', ...process.env, KEEPFALL_SHELL_LOG: log, KEEPFALL_STEAM_APPID: steamAppId } }); // (checks run in a window unless KEEPFALL_FULLSCREEN says otherwise; the game itself starts in full screen)
   let target;
   for (let i = 0; i < 120 && !target; i++) {
     await sleep(500);

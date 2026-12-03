@@ -121,11 +121,27 @@ const CONTROLS = (): [string, string][] => [
   [t('Boşluk'), t('Kendi kalene dön')],
   ['J', t('Görev listesini aç / kapa')],
   ['Esc', t('Açık pencereyi kapat')],
-  ['F11', t('Tam ekran (masaüstü sürümü)')],
+  ['F11 / Alt+Enter', t('Tam ekran (masaüstü sürümü)')],
 ];
 
-const fullscreenOn = (): boolean => !!document.fullscreenElement;
+// The desktop (Steam) build: the window's own full screen (borderless, the shell remembers it; F11 and Alt+Enter there too). The web build: the page's.
+type ShellFull = { get: () => Promise<boolean>; set: (on: boolean) => Promise<unknown>; onChange: (handler: (on: boolean) => void) => void };
+const shellFull = (window as unknown as { keepfallSteam?: { fullscreen?: ShellFull } }).keepfallSteam?.fullscreen ?? null;
+let shellFullOn = false;
+const fullWatchers = new Set<() => void>();
+if (shellFull) {
+  void shellFull.get().then((on) => { shellFullOn = !!on; fullWatchers.forEach((f) => f()); }).catch(() => { /* an older shell */ });
+  shellFull.onChange((on) => { shellFullOn = !!on; fullWatchers.forEach((f) => f()); });
+  // F11 / Alt+Enter: the shell catches the real keys before the page; this is the same for a key the page gets first (e.g. sent by a tool)
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'F11' && !(e.key === 'Enter' && e.altKey && !e.ctrlKey && !e.metaKey)) return;
+    e.preventDefault();
+    if (!e.repeat) void shellFull.set(!shellFullOn).catch(() => { /* an older shell */ });
+  }, true);
+}
+const fullscreenOn = (): boolean => shellFull ? shellFullOn : !!document.fullscreenElement;
 async function setFullscreen(on: boolean): Promise<void> {
+  if (shellFull) { try { await shellFull.set(on); } catch { /* the box shows what is true */ } return; }
   try {
     if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen();
     else if (!on && document.fullscreenElement) await document.exitFullscreen();
@@ -246,8 +262,9 @@ export function toggleSettings(): void {
   fullBox.checked = playsFullRules();
   fullBox.addEventListener('change', () => setFullRules(fullBox.checked));
   full.addEventListener('change', () => { void setFullscreen(full.checked).then(show); });
-  const onFull = () => { if (open === overlay) show(); else document.removeEventListener('fullscreenchange', onFull); };
+  const onFull = () => { if (open === overlay) show(); else { document.removeEventListener('fullscreenchange', onFull); fullWatchers.delete(onFull); } };
   document.addEventListener('fullscreenchange', onFull);
+  fullWatchers.add(onFull); // (F11 / Alt+Enter in the desktop build: the box follows at once)
   scale.addEventListener('change', () => setUiScalePref(Number(scale.value)));
   // The map's ornaments and fog are built with the map: in a running match the page loads again (the same seat comes back), in the menus it just applies to the next map.
   quality.addEventListener('change', () => {
