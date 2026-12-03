@@ -144,7 +144,7 @@
 /* ---- 6. a soft vignette at the screen edges in the match (Ayarlar > Görüntü; off with "Efektleri azalt" / low graphics: html.kf-calm) -------- */
 html.kf-vignette.in-game:not(.kf-calm) .ui-root::before {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
-  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 58%, rgba(24, 14, 4, .3) 82%, rgba(16, 9, 2, .52) 100%);
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgba(24, 14, 4, .14) 85%, rgba(16, 9, 2, .24) 100%);
 }
 
 /* ---- 7. the button colours, everywhere: a little more earth (slate blue, brick red, moss green); the primary actions keep the bright green and a
