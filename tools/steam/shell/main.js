@@ -169,7 +169,13 @@ const LANGS = ['en', 'tr', 'zh-CN', 'zh-TW', 'ru', 'es-ES', 'es-419', 'pt-BR', '
 const langFile = () => path.join(app.getPath('userData'), 'lang.txt');
 ipcMain.handle('shell:lang', (_e, code) => { if (LANGS.includes(String(code))) { try { fs.writeFileSync(langFile(), String(code)); } catch { /* a nicety */ } } return true; });
 ipcMain.handle('shell:retry', () => { if (!serverReady) void bringUpServer(); return true; });
-ipcMain.handle('shell:input', (_e, text) => { log('input ' + String(text).slice(0, 300)); return true; });
+// which layout the page chose and why: the shell's log, and <userData>/input.txt (Windows: %APPDATA%\Keepfall\input.txt) also without the test log, for a player's report
+ipcMain.handle('shell:input', (_e, text) => {
+  const line = String(text).slice(0, 300);
+  log('input ' + line);
+  try { fs.writeFileSync(path.join(app.getPath('userData'), 'input.txt'), new Date().toISOString() + ' ' + line + '\n'); } catch { /* a nicety */ }
+  return true;
+});
 function savedLang() {
   try { const c = fs.readFileSync(langFile(), 'utf8').trim(); if (LANGS.includes(c)) return c; } catch { /* first launch */ }
   const loc = String(app.getLocale() || 'en');
