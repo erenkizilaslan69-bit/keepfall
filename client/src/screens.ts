@@ -77,7 +77,7 @@ export function logoHtml(): string {
   try { variant ||= localStorage.getItem('keepfall_logo') ?? ''; } catch { /* storage may be blocked */ }
   const word = `<div class="kf-logo-word"><span class="keep" data-t="KEEP">KEEP</span><span class="fall" data-t="FALL">FALL</span></div>`;
   if (variant === 'b') return `<div class="kf-logo" role="img" aria-label="Keepfall"><div class="kf-logo-plate"><i class="ico ico-sword"></i>${word}<i class="ico ico-shield"></i></div></div>`;
-  return `<div class="kf-logo" role="img" aria-label="Keepfall"><img class="kf-logo-castle" src="${ART}Buildings/Blue%20Buildings/Castle.png" alt="" draggable="false">${word}</div>`;
+  return `<div class="kf-logo" role="img" aria-label="Keepfall"><img class="kf-logo-castle" data-px src="${ART}Buildings/Blue%20Buildings/Castle.png" alt="" draggable="false">${word}</div>`;
 }
 
 /** Which entrance is drawn: 'b' unless the other one is asked for (?home=a, or localStorage keepfall_home). */
@@ -660,6 +660,7 @@ export class EndScreen {
       out.src = src;
       out.alt = won ? t('Zafer') : t('Yenilgi');
       out.className = won ? 'end-victory' : 'end-defeat';
+      out.dataset.px = '1'; // (ui/pixel-fit.ts: a whole-step scale)
       out.style.width = 'calc(300px * var(--u, 1))';
       box.replaceChildren(out);
     } catch { box.replaceChildren(); /* the picture is a decoration: the result stands without it */ }
@@ -737,7 +738,7 @@ export class EndScreen {
 /** A player's banner on the end screen: the design they picked for the kingdom they played (the match is over, so the kingdom is public). */
 function rankBanner(kingdom: string | null | undefined, design: string | null | undefined): string {
   const src = bannerUrl(kingdom, design);
-  return src ? `<img class="rank-banner" src="${src}" alt="" draggable="false">` : '';
+  return src ? `<img class="rank-banner" data-px src="${src}" alt="" draggable="false">` : '';
 }
 
 function summaryHtml(s: SummaryView): string {

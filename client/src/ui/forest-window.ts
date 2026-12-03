@@ -171,7 +171,7 @@ export class SiteWin extends Win {
     this.q('[data-f="age"]').textContent = `${ageText(site, s.elapsedSeconds)} · ${tt('bu bilgi eski olabilir')}`;
     const bandits = this.q('[data-f="bandits"]');
     const html = site.kind === 'chest' || site.kind === 'village' || site.gone ? '' : site.bandits
-      .map((b) => `<span class="unit-count" title="${esc(tr(b.name))}"><i class="unit-ico unit-${esc(b.unitId)}"></i><b>≈${b.count}</b></span>`).join('');
+      .map((b) => `<span class="unit-count" title="${esc(tr(b.name))}"><canvas class="unit-ico" data-face="${esc(b.unitId)}" aria-hidden="true"></canvas><b>≈${b.count}</b></span>`).join('');
     if (bandits.dataset.html !== html) { bandits.innerHTML = html; bandits.dataset.html = html; }
 
     this.q('[data-f="note"]').textContent = site.kind === 'chest' ? tt('Sandık bir kez alınır; ilk gelen alır. Altın ve demir, gözcü eve dönünce kasaya girer.')

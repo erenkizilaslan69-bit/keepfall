@@ -34,6 +34,7 @@ import { EndScreen, HomeScreen, LobbyScreen } from './screens';
 import { setBotSeats } from './format';
 import { lang, t, tr } from './i18n';
 import { inputSummary, installTouch } from './ui/touch';
+import { installPixelFit } from './ui/pixel-fit';
 import { startDiagnostics, watchGlContext } from './diagnostics';
 import { PROTOCOL } from './net';
 import { music, sfx, soundUrls } from './audio';
@@ -107,6 +108,7 @@ let progressDelta: ProgressDelta | null = null;
 let progressSeen = false;
 
 installTouch();
+installPixelFit();
 mountGuideButton(); // the "?" for the menus (in the game it is in the top bar)
 mountSettingsButton(); // the gear next to it
 mountLangButton(); // and the TR / EN switch

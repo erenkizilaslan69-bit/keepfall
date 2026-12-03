@@ -62,7 +62,7 @@ export function profileHtml(p: LookOf): string {
   const level = typeof p.level === 'number' && p.level >= 1 && p.level <= 30 ? Math.floor(p.level) : 0;
   if (level) parts.push(`<span class="pf-level" title="${esc(t('Seviye {0}', level))}">${esc(t('Sv {0}', level))}</span>`);
   const url = patternUrl(p.pattern, p.color);
-  if (url) parts.push(`<img class="pf-pattern" src="${url}" alt="" draggable="false">`);
+  if (url) parts.push(`<img class="pf-pattern" data-px src="${url}" alt="" draggable="false">`);
   const title = titleInfo(p.title);
   if (title) parts.push(`<span class="pf-title">${esc(title.name)}</span>`);
   return parts.length ? `<span class="pf">${parts.join('')}</span>` : '';

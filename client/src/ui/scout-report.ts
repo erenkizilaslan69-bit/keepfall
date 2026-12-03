@@ -33,7 +33,7 @@ export function ago(r: ScoutReportView, now: number): string {
   return minutes < 1 ? t('az önce') : t('{0} dk önce', minutes);
 }
 
-const icon = (unitId: string) => `<i class="unit-ico unit-${esc(unitId)}"></i>`;
+const icon = (unitId: string) => `<canvas class="unit-ico" data-face="${esc(unitId)}" aria-hidden="true"></canvas>`; // (drawn by ui/portraits.ts at a whole-step scale)
 const count = (n: number) => (n === 0 ? '0' : `≈${n}`);
 
 /** The soldier types as icons with their approximate counts. */

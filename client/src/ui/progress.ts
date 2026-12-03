@@ -37,7 +37,7 @@ function masteryCard(id: KingdomId, played: number, won: number): string {
 
 function swatch(attrs: string, label: string, img: string | null, on: boolean, locked: boolean, hint: string): string {
   return `<button class="pg-swatch${on ? ' on' : ''}${locked ? ' locked' : ''}" ${attrs} ${locked ? 'disabled' : ''} title="${esc(locked ? hint : label)}" aria-pressed="${on}">
-    ${img ? `<img src="${img}" alt="" draggable="false">` : '<i class="pg-none"></i>'}<span>${esc(label)}</span>${locked ? `<small>${esc(hint)}</small>` : ''}</button>`;
+    ${img ? `<img data-px src="${img}" alt="" draggable="false">` : '<i class="pg-none"></i>'}<span>${esc(label)}</span>${locked ? `<small>${esc(hint)}</small>` : ''}</button>`;
 }
 
 export class ProgressScreen {

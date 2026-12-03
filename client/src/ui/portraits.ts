@@ -31,11 +31,31 @@ const portraits = new Set<Portrait>();
 let timer = 0;
 let tick = 0;
 
+/**
+ * The pixel art's scale: it GROWS only by whole steps — ×1, ×2, ×3 … never ×1.37 (a source pixel two screen pixels wide next to one three wide: the
+ * "broken, blurry" look). When the box is smaller than the picture it shrinks to fit, drawn with smoothing (no row or column is dropped).
+ * `fit` is how much would fill the box.
+ */
+export function pixelStep(fit: number): number {
+  if (!(fit > 0)) return 1;
+  return fit >= 1 ? Math.floor(fit + 1e-6) : fit;
+}
+
+/** The canvas draws in device pixels, as big as it is shown (no stretching by CSS); 0 when it is not on screen. */
+function fitCanvas(canvas: HTMLCanvasElement): boolean {
+  const r = canvas.getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return false;
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  return true;
+}
+
 function paint(p: Portrait): void {
+  if (!fitCanvas(p.canvas)) return;
   const g = p.canvas.getContext('2d')!;
   const W = p.canvas.width, H = p.canvas.height;
   g.clearRect(0, 0, W, H);
-  g.imageSmoothingEnabled = false;
   const sheet = SHEETS[p.unitId];
   if (sheet) {
     const img = image(sheet.path(FOLDER[p.color]));
@@ -43,8 +63,13 @@ function paint(p: Portrait): void {
     const frames = Math.floor(img.naturalWidth / sheet.frame);
     const f = Math.floor(tick / 1) % frames;
     const { x, y, w, h } = sheet.crop;
-    const k = Math.min(W / w, H / h);
-    g.drawImage(img, f * sheet.frame + x, y, w, h, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k);
+    const k = pixelStep(Math.min(W / w, H / h));
+    if (p.canvas.dataset.k !== String(k)) p.canvas.dataset.k = String(k); // (the scale, for the tests: a whole number when it grows)
+    // growing: hard pixels at a whole step; shrinking: the browser's averaging (nearest-neighbour would drop whole rows)
+    g.imageSmoothingEnabled = k < 1;
+    if (k < 1) g.imageSmoothingQuality = 'high';
+    const dw = Math.round(w * k), dh = Math.round(h * k);
+    g.drawImage(img, f * sheet.frame + x, y, w, h, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
     return;
   }
 }
@@ -56,6 +81,19 @@ function run(): void {
     paint(p);
   }
   if (portraits.size === 0) { window.clearInterval(timer); timer = 0; }
+}
+
+// Every <canvas data-face="unitId"> put on the page (the chips in the windows, the unit icons of the scout report and the forest) starts by itself,
+// in data-color or blue.
+if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+  const start = (): void => {
+    for (const c of document.querySelectorAll<HTMLCanvasElement>('canvas[data-face]:not([data-mounted])')) {
+      c.dataset.mounted = '1';
+      mountPortrait(c, c.dataset.face!, (c.dataset.color as PlayerColor | undefined) ?? 'blue');
+    }
+  };
+  new MutationObserver(start).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('resize', () => { for (const p of portraits) paint(p); });
 }
 
 /** Draws the unit into <paramref name="canvas"/> and keeps it moving while it is on the page. */
