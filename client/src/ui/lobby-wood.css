@@ -176,3 +176,16 @@
   .screen.lobby .lob-crumb:hover .lob-crumb-arrow { transform: translateX(calc(-3px * var(--u, 1))); }
   .screen.lobby .lob-crumb:focus-visible { outline: calc(2px * var(--u, 1)) solid #f5c84a; outline-offset: calc(2px * var(--u, 1)); }
 }
+
+/* ---- 6. the multiplayer lobby on the same board: the room code ribbon, copy buttons in one row, name + ready, "fill with bots", ready tags -------- */
+@media (pointer: fine) and (min-width: 1000px) {
+  .screen.lobby .lob-left > .share { display: flex; gap: calc(8px * var(--u, 1)); margin: 0; }
+  .screen.lobby .lob-left > .share .btn { flex: 1 1 0; min-width: 0; min-height: calc(30px * var(--u, 1)); padding-top: 0; padding-bottom: 0; font-size: max(var(--fs-xs, 0px), .9em); }
+  .screen.lobby .lob-bottom .field { flex: 1 1 calc(150px * var(--u, 1)); display: flex; flex-direction: row; margin: 0; align-items: center; gap: calc(8px * var(--u, 1)); color: #f3e2b8; white-space: nowrap; }
+  .screen.lobby .lob-bottom .field input { flex: 1 1 auto; min-width: 0; margin: 0; }
+  .screen.lobby .lob-bottom .fill { flex-wrap: nowrap; }
+  .screen.lobby .lob-bottom .fill .check { white-space: normal; min-width: 0; flex: 0 1 auto; line-height: 1.15; }
+  /* an empty seat is the dashed box itself: for the host it only says "Bot ekle: Kolay Orta Zor" (one row in every language) */
+  .screen.lobby .players li.empty > .avatar, .screen.lobby .players li.empty:has(.tags) > .pname { display: none; }
+  .screen.lobby .players li.empty .tags { justify-content: center; flex: 1 1 auto; }
+}
