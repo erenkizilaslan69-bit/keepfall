@@ -35,6 +35,7 @@ import { bakeRoads, placeSignposts } from './Roads';
 import { MapProps } from './MapProps';
 import { WallRing } from './Walls';
 import { Workers } from './Workers';
+import { isTouch } from '../ui/input-mode';
 
 const MAX_ZOOM = 1.5;
 /** Open water all round the map (tiles), so the camera can centre a castle that sits in a corner. Roads and coordinates are untouched. */
@@ -577,7 +578,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** On a phone the first view is farther out: the castle and what is around it are seen together. */
-  private farView(): number { return window.matchMedia?.('(pointer: coarse)').matches ? 1.35 : 1; }
+  private farView(): number { return isTouch() ? 1.35 : 1; }
 
   /** The map always fills the view: never zoom out further than this. */
   private minZoom(): number {

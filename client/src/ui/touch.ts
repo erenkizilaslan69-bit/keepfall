@@ -4,7 +4,8 @@ import { installNoPageZoom } from './no-page-zoom';
 // Touch devices (phones, tablets): a "rotate your device" screen in portrait, long press for the tips that a mouse shows on hover, and a window that
 // stays above the on-screen keyboard. Nothing here changes how a mouse and keyboard behave.
 
-export const isTouch = (): boolean => window.matchMedia?.('(pointer: coarse)').matches ?? false;
+import { isTouch } from './input-mode';
+export { inputInfo, inputSummary, isTouch } from './input-mode';
 
 const LONG_PRESS_MS = 600;
 

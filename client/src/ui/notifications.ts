@@ -2,6 +2,7 @@ import { esc } from '../format';
 import { t, tr } from '../i18n';
 import type { IncomingView } from '../types';
 import { ABLATIVE } from './report-html';
+import { isTouch } from './input-mode';
 
 // Ribbons under the top bar: messages that fade after a few seconds (at most three at once), and the
 // ones that stay as long as they are true (an army coming with its countdown, hunger, a lost
@@ -41,7 +42,7 @@ export class Notifications {
   private avoidWindows(): void {
     const s = this.el.style;
     const win = document.querySelector<HTMLElement>('.ui-root .win:not(.hidden), .ui-root .scroll-pop:not(.hidden)');
-    if (!win || window.matchMedia('(pointer: coarse) and (max-height: 520px)').matches) { if (s.left) { s.left = s.top = s.right = s.width = s.maxWidth = s.transform = s.alignItems = ''; } return; }
+    if (!win || (isTouch() && window.matchMedia('(max-height: 520px)').matches)) { if (s.left) { s.left = s.top = s.right = s.width = s.maxWidth = s.transform = s.alignItems = ''; } return; }
     const r = win.getBoundingClientRect(), vw = window.innerWidth;
     const top = Math.max(document.querySelector<HTMLElement>('.topbar')?.getBoundingClientRect().bottom ?? 60, document.querySelector<HTMLElement>('.kingdom-fab:not(.hidden)')?.getBoundingClientRect().bottom ?? 0) + 10;
     const left = r.left - 24, right = vw - r.right - 24 - 240; // (the right edge keeps the rail of buttons and the minimap)

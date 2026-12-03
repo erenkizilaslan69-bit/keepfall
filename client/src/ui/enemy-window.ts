@@ -7,6 +7,7 @@ import type { ArmyMode, CastleView, Job, PlayerView, RoomView, Row, ScoutReportV
 import { ago, scoutButton, scoutReportHtml } from './scout-report';
 import { Win, type WinContext, type WinData } from './windows';
 import { asset } from '../env';
+import { isTouch } from './input-mode';
 
 // A rival's castle: send a scout, read the latest report, send an army. What is inside the castle is
 // not known here (only what the scouts bring), so this window never shows more than the reports do.
@@ -74,7 +75,7 @@ export class EnemyWin extends Win {
       </div>
       </div>`;
     // On a touch screen the three parts (scout, envoy, attack) are tabs: one at a time fits the screen, and its main button is always in sight. On a desktop all three stay in a column.
-    this.tabbed = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    this.tabbed = isTouch();
     this.el.classList.toggle('tabbed', this.tabbed);
     this.showSection(s.phase === 'war' ? 'attack' : 'scout');
     bindRowSwap(this.body, 'data-row');

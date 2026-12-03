@@ -1,27 +1,19 @@
 /* ---- (round 7, "Tur C", step 3: what the interface audit still found: covered buttons, sideways scroll) ---- */
-@media (pointer: coarse) {
-  /* the sticky head of the kingdom panel: what is scrolled or focused into view stops below it, not under it */
-  .kingdom-panel, .win-body, .scroll-pop { scroll-padding-top: 64px; }
+/* the sticky head of the kingdom panel: what is scrolled or focused into view stops below it, not under it */
+  :where(html.kf-touch-ui) .kingdom-panel, :where(html.kf-touch-ui) .win-body, :where(html.kf-touch-ui) .scroll-pop { scroll-padding-top: 64px; }
   /* the round buttons of the menus step aside while the page is scrolled down (ui/touch.ts) */
-  .guide-fab, .settings-fab, .lang-fab { transition: opacity .15s; }
-  html.fab-away .guide-fab, html.fab-away .settings-fab, html.fab-away .lang-fab { opacity: 0; pointer-events: none; }
-}
+  :where(html.kf-touch-ui) .guide-fab, :where(html.kf-touch-ui) .settings-fab, :where(html.kf-touch-ui) .lang-fab { transition: opacity .15s; }
+  html:where(.kf-touch-ui).fab-away .guide-fab, html:where(.kf-touch-ui).fab-away .settings-fab, html:where(.kf-touch-ui).fab-away .lang-fab { opacity: 0; pointer-events: none; }
 
-@media (pointer: coarse) {
-  /* the guide / settings close button sits inside the window's corner (hanging out of it, it made the window scroll sideways) */
-  .btn-round.guide-close { top: 4px; right: 4px; width: var(--tap); height: var(--tap); }
+/* the guide / settings close button sits inside the window's corner (hanging out of it, it made the window scroll sideways) */
+  :where(html.kf-touch-ui) .btn-round.guide-close { top: 4px; right: 4px; width: var(--tap); height: var(--tap); }
   /* a stepper next to its label wraps under it when the panel is narrow, instead of pushing the panel wider */
-  .kd-unit { flex-wrap: wrap; row-gap: 4px; }
-}
+  :where(html.kf-touch-ui) .kd-unit { flex-wrap: wrap; row-gap: 4px; }
 
-@media (pointer: coarse) {
-  /* the sticky head of the kingdom panel did not span more than the panel (its side margins were wider than the panel's padding: a phantom sideways scroll) */
-  .kd-head { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
-}
+/* the sticky head of the kingdom panel did not span more than the panel (its side margins were wider than the panel's padding: a phantom sideways scroll) */
+  :where(html.kf-touch-ui) .kd-head { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 
-@media (pointer: coarse) {
-  /* a window's body starts below its close button (the button hangs 20 px into it): scrolled rows slide under the window's edge, not under the button */
-  .win-body { border-top: 32px solid transparent; padding-top: 4px; } /* (a border, not a margin: a margin would have collapsed through the window and moved it down) */
+/* a window's body starts below its close button (the button hangs 20 px into it): scrolled rows slide under the window's edge, not under the button */
+  :where(html.kf-touch-ui) .win-body { border-top: 32px solid transparent; padding-top: 4px; } /* (a border, not a margin: a margin would have collapsed through the window and moved it down) */
   /* the pulse of the help button no longer grows it: at the very top of the screen the grown button stuck out by a pixel */
   @keyframes kf-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(246, 210, 120, .0), 0 0 4px rgba(246, 210, 120, .5); } 50% { box-shadow: 0 0 0 3px rgba(246, 210, 120, .35), 0 0 12px 2px rgba(246, 210, 120, .9); } }
-}

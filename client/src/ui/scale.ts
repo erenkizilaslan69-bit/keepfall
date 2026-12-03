@@ -8,11 +8,12 @@ export function uiScaleFor(width: number, height: number): number {
   if (base >= 1.9) return 1.5;
   if (base >= 1.35) return 1.25;
   // A phone held sideways is only 360-430 px tall: there the interface may shrink further (touch targets keep their 44 px, see touch.css).
-  const phone = height < 500 && (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  const phone = height < 500 && isTouch();
   return Math.max(phone ? 0.78 : 0.85, Math.min(1, base));
 }
 
 import { uiScalePref } from '../prefs';
+import { isTouch } from './input-mode';
 
 export function watchUiScale(): void {
   // (the player's own factor from the settings multiplies what the screen gives; rounded to keep the pixel art on whole steps)

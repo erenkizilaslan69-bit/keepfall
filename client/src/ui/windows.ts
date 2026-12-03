@@ -1,6 +1,7 @@
 import { sfx } from '../audio';
 import type { GameConnection } from '../net';
 import type { ArmyView, BuildingType, CastleView, RoomView, SiteView } from '../types';
+import { isTouch } from './input-mode';
 
 // The contextual windows on the map. One is open at a time, next to the thing it is about: a
 // building, our castle, an enemy castle, one of our armies or scouts, the forest. Clicking another
@@ -197,7 +198,7 @@ export class WindowManager {
     }
     // Whatever the rules above decided, the window is wholly inside the interface layer (so inside the safe area): on a phone held sideways it is a sheet in the
     // middle of the free space, otherwise it is only pushed back from the edges.
-    const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const touch = isTouch();
     const over = touch ? CLOSE_OVERHANG_TOUCH : CLOSE_OVERHANG;
     if (touch && vh < 520) {
       x = (vw - w) / 2;

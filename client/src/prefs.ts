@@ -1,3 +1,4 @@
+import { isTouch } from './ui/input-mode';
 // Small settings of the player that are not about sound (sound keeps its own in audio.ts). Kept in localStorage when it works.
 
 const KEY = 'keepfall.prefs';
@@ -8,7 +9,7 @@ function load(): Prefs {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
     // A touch device (a phone) starts with low graphics until the player chooses otherwise.
-    const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const touch = isTouch();
     return { reduceEffects: p.reduceEffects === true, showFps: p.showFps === true, lowGraphics: typeof p.lowGraphics === 'boolean' ? p.lowGraphics : touch, showMessages: p.showMessages !== false, showHints: p.showHints !== false, fullRules: p.fullRules === true, uiScale: typeof p.uiScale === 'number' ? p.uiScale : undefined, filterMild: p.filterMild !== false, vignette: p.vignette !== false };
   } catch {
     return { reduceEffects: false, showFps: false, lowGraphics: false, showMessages: true, showHints: true, fullRules: false };
@@ -80,7 +81,7 @@ export const UI_SCALES = [0.85, 1, 1.15, 1.3];
 /** The player's choice when there is one; otherwise 115% on a big screen (1920x1080 and up, with a mouse), 100% elsewhere. */
 export function uiScalePref(): number {
   if (prefs.uiScale !== undefined && UI_SCALES.includes(prefs.uiScale)) return prefs.uiScale;
-  const big = window.innerWidth >= 1920 && window.innerHeight >= 1080 && !(window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  const big = window.innerWidth >= 1920 && window.innerHeight >= 1080 && !isTouch();
   return big ? 1.15 : 1;
 }
 export function setUiScalePref(scale: number): void {
