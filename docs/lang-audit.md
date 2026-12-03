@@ -10,7 +10,7 @@ Otomatik: `node tools/lang-audit.mjs`. Sayılar: İngilizcede olmayan, o dilin e
 | zh-TW | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | ru | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | es-ES | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| es-419 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| es-419 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | pt-BR | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | de | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | fr | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -21,3 +21,7 @@ Otomatik: `node tools/lang-audit.mjs`. Sayılar: İngilizcede olmayan, o dilin e
 | uk | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Ayrıntı (dilin eklediği)
+
+### es-419 · kingdom-panel
+- cut by div.kingdom-panel.paper: `div.kd-oracle` "Bot Morado · Los IntrigantesMazo: Arquero, Espadac" konum 46,601,319,721
+- offscreen: `div.kd-oracle` "Bot Morado · Los IntrigantesMazo: Arquero, Espadac" konum 46,601,319,721
