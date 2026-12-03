@@ -229,9 +229,11 @@
   :where(html:not(.kf-touch-ui)) .screen.lobby:not(.solo) .lob-bottom::after { content: ''; order: 4; flex: 1 1 100%; height: 0; } /* (a line break before "Odadan çık") */
 }
 
-/* ---- 9. the deck cards have a ceiling (about 1.3 × their 1280x720 size on a 1920x1080 screen) and sit in the middle of their grid ---------------- */
+/* ---- 9. the deck cards have a ceiling (about 1.3 × their 1280x720 size on a 1920x1080 screen) and sit in the middle of their grid; the lobby is as
+   tall as its content (at most the screen), so the wooden board does not keep a big empty strip under its rows on a large screen ------------------ */
 @media (min-width: 1000px) {
   :where(html:not(.kf-touch-ui)) .screen.lobby { --card-w: max(160px, calc(145px * var(--u, 1))); --card-h: max(233px, calc(211px * var(--u, 1))); }
+  html:where(:not(.kf-touch-ui)) .screen.lobby.paper, html:where(:not(.kf-touch-ui)).kf-tiny-frames .screen.lobby.paper { height: auto; max-height: calc(100vh - 56px * var(--u, 1)); }
   :where(html:not(.kf-touch-ui)) .screen.lobby .deck-cards {
     flex: 1 1 auto; grid-template-columns: repeat(4, minmax(0, var(--card-w))); grid-template-rows: repeat(2, minmax(0, var(--card-h)));
     justify-content: center; align-content: center;
