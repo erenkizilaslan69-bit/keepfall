@@ -79,3 +79,15 @@
   .screen.lobby .mode-btn:disabled:not(.on) { opacity: .7; }
   .screen.lobby .mode-btn small { opacity: .85; }
 }
+
+/* ---- 2. a bot's row: "◀ Orta ▶" (the arrows step and stop at the ends, the word turns round) and a red "Çıkar"; everywhere -------------------- */
+.bot-pick { display: inline-flex; align-items: center; gap: calc(3px * var(--u, 1)); white-space: nowrap; }
+.players li:not(.empty) .tags .bot-pick .bot-step { min-width: calc(26px * var(--u, 1)); padding-left: calc(4px * var(--u, 1)); padding-right: calc(4px * var(--u, 1)); }
+.bot-pick .bot-step:disabled { opacity: .4; cursor: default; }
+.bot-pick .bot-level {
+  font: inherit; font-size: max(var(--fs-xs, 0px), .92em); min-width: calc(62px * var(--u, 1)); padding: calc(3px * var(--u, 1)) calc(6px * var(--u, 1));
+  color: #3a2c1c; background: linear-gradient(#f8ecc8, #e6d2a0); border: calc(2px * var(--u, 1)) solid #7a5a36; border-radius: calc(6px * var(--u, 1));
+  box-shadow: inset 0 calc(-2px * var(--u, 1)) 0 rgba(90, 60, 30, .25); cursor: pointer; text-align: center;
+}
+.bot-pick .bot-level:hover { background: linear-gradient(#fff4d6, #ecdaaa); }
+.bot-pick .bot-level:focus-visible { outline: calc(2px * var(--u, 1)) solid #3f86c7; outline-offset: calc(1px * var(--u, 1)); }

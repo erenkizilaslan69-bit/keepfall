@@ -205,6 +205,18 @@ export class HomeScreen {
 
 // ---- lobby ---------------------------------------------------------------------------------
 
+const BOT_LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
+
+/** The host's difficulty picker on a bot's row: "◀ Orta ▶" (the arrows step, the name turns round). */
+function botPicker(seat: number, level: BotLevel): string {
+  const at = BOT_LEVELS.indexOf(level);
+  const name = level === 'easy' ? t('Kolay') : level === 'hard' ? t('Zor') : t('Orta');
+  return `<span class="bot-pick" data-seat="${seat}" data-level="${level}">`
+    + `<button type="button" class="btn small bot-step" data-a="botstep" data-dir="-1" data-seat="${seat}" data-level="${level}" aria-label="${esc(t('Daha kolay'))}" title="${esc(t('Daha kolay'))}"${at <= 0 ? ' disabled' : ''}>◀</button>`
+    + `<button type="button" class="bot-level" data-a="botlevel" data-seat="${seat}" data-level="${level}" title="${esc(t('Zorluğu değiştirmek için tıkla'))}">${name}</button>`
+    + `<button type="button" class="btn small bot-step" data-a="botstep" data-dir="1" data-seat="${seat}" data-level="${level}" aria-label="${esc(t('Daha zor'))}" title="${esc(t('Daha zor'))}"${at >= 2 ? ' disabled' : ''}>▶</button></span>`;
+}
+
 export class LobbyScreen {
   private readonly root: HTMLElement;
   private modeOffered = false;
@@ -318,10 +330,12 @@ export class LobbyScreen {
         const started = await this.net.startMatch();
         if (started.ok) { countMatch(); countNormalMatch(); }
         this.show(started);
-      } else if (a === 'botlevel') {
+      } else if (a === 'botlevel' || a === 'botstep') {
+        // the middle of "◀ Orta ▶" turns round (Kolay → Orta → Zor → Kolay); the arrows step one way and stop at the ends
         const b = (e.target as HTMLElement).closest<HTMLElement>('[data-level]')!;
-        const next: BotLevel = b.dataset.level === 'easy' ? 'medium' : b.dataset.level === 'medium' ? 'hard' : 'easy';
-        this.show(await this.net.setBotLevel(Number(b.dataset.seat), next));
+        const at = BOT_LEVELS.indexOf((b.dataset.level ?? 'medium') as BotLevel);
+        const next = a === 'botlevel' ? BOT_LEVELS[(at + 1) % 3] : BOT_LEVELS[Math.max(0, Math.min(2, at + Number(b.dataset.dir)))];
+        if (next !== BOT_LEVELS[at]) this.show(await this.net.setBotLevel(Number(b.dataset.seat), next));
       } else if (a === 'addbot') {
         const level = (e.target as HTMLElement).closest<HTMLElement>('[data-level]')?.dataset.level as BotLevel;
         this.show(await this.net.addBot(level));
@@ -465,10 +479,9 @@ export class LobbyScreen {
         <i class="avatar${frameClass(p.frame)}" style="background-image:url('${avatar(p.seat)}')"></i>
         <span class="pname">${botMark(p.seat)}${esc(tr(p.name))}${p.seat === this.mySeat ? ` <span class="muted">${t('(sen)')}</span>` : ''} ${profileHtml({ title: p.title, level: p.level, pattern: p.pattern, color: p.color })}</span>
         <span class="tags">
-          ${p.isBot ? (me?.isHost
-            ? `<button class="btn small bot-level" data-a="botlevel" data-seat="${p.seat}" data-level="${p.botLevel ?? 'medium'}" title="${esc(t('Zorluğu değiştirmek için tıkla'))}">${t('bot · {0}', p.botLevel === 'easy' ? t('kolay') : p.botLevel === 'hard' ? t('zor') : t('orta'))} ⟳</button>`
+          ${p.isBot ? (me?.isHost ? botPicker(p.seat, p.botLevel ?? 'medium')
             : `<span class="tag">${t('bot · {0}', p.botLevel === 'easy' ? t('kolay') : p.botLevel === 'hard' ? t('zor') : t('orta'))}</span>`) : ''}
-          ${p.isBot && me?.isHost ? `<button class="btn small" data-a="rmbot" data-seat="${p.seat}">${t('Bot çıkar')}</button>` : ''}
+          ${p.isBot && me?.isHost ? `<button class="btn small btn-red bot-rm" data-a="rmbot" data-seat="${p.seat}" title="${esc(t('Bot çıkar'))}">${t('Çıkar')}</button>` : ''}
           ${!p.isBot && me?.isHost && p.seat !== this.mySeat ? `<button class="btn small" data-a="kick" data-seat="${p.seat}">${t('Çıkar')}</button>` : ''}
           ${p.isHost && !soloLobby ? `<span class="tag">${t('oda sahibi')}</span>` : ''}
           ${p.isBot || soloLobby ? '' : !p.connected ? `<span class="tag warn">${t('bağlantı yok')}</span>` : p.ready ? `<span class="tag ok">${t('hazır')}</span>` : `<span class="tag">${t('bekliyor')}</span>`}
