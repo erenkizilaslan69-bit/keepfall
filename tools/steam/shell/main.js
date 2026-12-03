@@ -12,6 +12,7 @@ const net = require('node:net');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const { createMp } = require('./mp');
 
@@ -326,6 +327,23 @@ function createWindow() {
   return win;
 }
 
+/**
+ * A new version of the game must never show the old interface from Electron's HTTP cache (it did: the old lobby until %APPDATA%\Keepfall\Cache
+ * was emptied). The version is the build's name plus a hash of client/dist/index.html (it names every hashed script and style, so any change to the
+ * client changes it); when it differs from the last launch's, the HTTP cache is cleared. Settings, progress and window place live in localStorage and
+ * files of their own: clearCache() does not touch them.
+ */
+async function freshClientCache() {
+  let stamp = build;
+  try { stamp += ':' + crypto.createHash('sha1').update(fs.readFileSync(path.join(serverDir, 'client', 'dist', 'index.html'))).digest('hex').slice(0, 12); } catch { /* no client: the build alone */ }
+  const file = path.join(app.getPath('userData'), 'client-version.txt');
+  let last = '';
+  try { last = fs.readFileSync(file, 'utf8').trim(); } catch { /* first launch */ }
+  if (last === stamp) { log('client cache kept ' + stamp); return; }
+  try { await session.defaultSession.clearCache(); log('client cache cleared ' + (last || '(first launch)') + ' -> ' + stamp); } catch (e) { log('client cache clear failed: ' + (e && e.message)); }
+  try { fs.writeFileSync(file, stamp); } catch { /* asked again next time */ }
+}
+
 /** The loading screen of the client's own build (client/dist/splash.html: the same logo, meadow and tips the page shows while it loads), in the remembered language. */
 function showSplash(win) {
   const file = path.join(serverDir, 'client', 'dist', 'splash.html');
@@ -374,6 +392,7 @@ async function boot() {
     if (!ok) { blocked.push(details.url.slice(0, 200)); log('blocked ' + details.url.slice(0, 200)); }
     cb({ cancel: !ok });
   });
+  await freshClientCache(); // (a new version: the browser cache of the old one goes, before the first page)
   createWindow(); // the window (and its loading screen) first: the server starts behind it
   startSteam();
   await bringUpServer();

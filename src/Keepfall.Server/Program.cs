@@ -101,7 +101,7 @@ if (Directory.Exists(clientDist))
 {
     var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(clientDist);
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = files, OnPrepareResponse = ClientCache.Apply });
 }
 
 app.MapHub<GameHub>("/hub");
@@ -139,6 +139,7 @@ if (Directory.Exists(clientDist))
     app.MapFallbackToFile("index.html", new StaticFileOptions
     {
         FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(clientDist),
+        OnPrepareResponse = ClientCache.Apply,
     });
 
 // The desktop shell of the offline Steam demo starts this server and names itself in KEEPFALL_PARENT_PID: if that process is gone (killed, crashed)
