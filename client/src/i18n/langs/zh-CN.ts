@@ -1206,5 +1206,11 @@ const D: Record<string, string> = {
   "Botun zorluğunu sadece odayı kuran değiştirebilir.": "只有房主可以更改机器人的难度。",
   "Kenar gölgesi": "边缘阴影",
   "(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)": "（对局中屏幕边缘轻微变暗；减少特效时关闭）",
+  "Lobi": "大厅",
+  "Maç hızı": "对局速度",
+  "Botlar": "机器人",
+  "Oyuncular": "玩家",
+  "Daha kolay": "更简单",
+  "Daha zor": "更难",
 };
 export default D;

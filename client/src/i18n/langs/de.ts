@@ -1206,5 +1206,11 @@ const D: Record<string, string> = {
   "Botun zorluğunu sadece odayı kuran değiştirebilir.": "Nur der Gastgeber kann die Schwierigkeit eines Bots ändern.",
   "Kenar gölgesi": "Randschatten",
   "(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)": "(im Spiel leicht abgedunkelte Bildschirmränder; aus, wenn Effekte reduziert sind)",
+  "Lobi": "Lobby",
+  "Maç hızı": "Spieltempo",
+  "Botlar": "Bots",
+  "Oyuncular": "Spieler",
+  "Daha kolay": "Leichter",
+  "Daha zor": "Schwerer",
 };
 export default D;

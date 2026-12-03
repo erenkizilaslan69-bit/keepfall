@@ -395,4 +395,10 @@ export const EN: Record<string, string> = {
   "Ulak yük ve mesaj taşır; bilgi toplamaz, yakalanamaz. Yükü ve mesajı yalnız sen ve alıcı görür. Gözcüden bağımsızdır: aynı anda yolda tek ulağın olabilir.": "An envoy carries goods and a message; it gathers no information and cannot be caught. Only you and the receiver see the goods and the message. It is independent of your scout: you can have one envoy on the road at a time.",
   "Zorluğu değiştirmek için tıkla": "Click to change the difficulty",
   "(sonraki oyunda geçerli)": "(applies from the next game)",
+  "Lobi": "Lobby",
+  "Maç hızı": "Match speed",
+  "Botlar": "Bots",
+  "Oyuncular": "Players",
+  "Daha kolay": "Easier",
+  "Daha zor": "Harder",
 };

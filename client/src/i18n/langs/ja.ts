@@ -1206,5 +1206,11 @@ const D: Record<string, string> = {
   "Botun zorluğunu sadece odayı kuran değiştirebilir.": "ボットの難易度を変更できるのはホストだけです。",
   "Kenar gölgesi": "画面端の影",
   "(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)": "（試合中に画面の端を少し暗くします。エフェクトを減らすとオフ）",
+  "Lobi": "ロビー",
+  "Maç hızı": "試合の速さ",
+  "Botlar": "ボット",
+  "Oyuncular": "プレイヤー",
+  "Daha kolay": "やさしく",
+  "Daha zor": "むずかしく",
 };
 export default D;

@@ -58,7 +58,8 @@ import { countNormalMatch } from './prefs';
 import { guarded, installErrorReporting } from './error-report';
 import { ChallengeScreen, loadStars, nextOf, resultHtml, saveStars } from './ui/challenges';
 import './ui/progress.css';
-import './ui/hud-wood.css'; // (last: the in-game HUD in wood and parchment)
+import './ui/hud-wood.css'; // (the in-game HUD in wood and parchment)
+import './ui/lobby-wood.css'; // (last: the lobby in the same wood and parchment)
 import { ProgressScreen, animateXpBars, mergeDelta, progressPanelHtml } from './ui/progress';
 import { addBonusXp } from './progress/catalog';
 import { questTracker } from './ui/quests';

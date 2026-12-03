@@ -1206,5 +1206,11 @@ const D: Record<string, string> = {
   "Botun zorluğunu sadece odayı kuran değiştirebilir.": "봇의 난이도는 방장만 바꿀 수 있습니다.",
   "Kenar gölgesi": "가장자리 그림자",
   "(maçta ekran kenarlarında hafif karartma; efektler azaltılınca kapanır)": "(경기 중 화면 가장자리를 살짝 어둡게 해요. 효과를 줄이면 꺼져요)",
+  "Lobi": "로비",
+  "Maç hızı": "경기 속도",
+  "Botlar": "봇",
+  "Oyuncular": "플레이어",
+  "Daha kolay": "더 쉽게",
+  "Daha zor": "더 어렵게",
 };
 export default D;

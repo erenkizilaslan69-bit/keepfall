@@ -232,7 +232,9 @@ export class LobbyScreen {
               <button class="btn" data-a="copy">${t('Oda kodunu kopyala')}</button>
               ${inIframe() && !crazyActive() ? '' : `<button class="btn" data-a="copylink">${t('Bağlantıyı kopyala')}</button>`}
             </div>`}
+            <h4 class="lob-sec lob-sec-mode">${t('Maç hızı')}</h4>
             <div class="mode-field" id="modefield"><div id="modebox"></div></div>
+            <h4 class="lob-sec lob-sec-players">${soloLobby ? t('Botlar') : t('Oyuncular')}</h4>
             <ul class="players" id="players"></ul>
           </div>
           <div class="lob-right">
@@ -459,7 +461,7 @@ export class LobbyScreen {
     const me = this.me(room);
     const seats = Array.from({ length: room.maxPlayers }, (_, i) => room.players.find((p) => p.seat === i + 1));
     this.q('#players').innerHTML = seats.map((p, i) => p ? `
-      <li class="${p.connected ? '' : 'offline'}" data-color="${p.color}">
+      <li class="${p.connected ? '' : 'offline'}${p.seat === this.mySeat ? ' self' : ''}${p.isBot ? ' bot' : ''}" data-color="${p.color}">
         <i class="avatar${frameClass(p.frame)}" style="background-image:url('${avatar(p.seat)}')"></i>
         <span class="pname">${botMark(p.seat)}${esc(tr(p.name))}${p.seat === this.mySeat ? ` <span class="muted">${t('(sen)')}</span>` : ''} ${profileHtml({ title: p.title, level: p.level, pattern: p.pattern, color: p.color })}</span>
         <span class="tags">
