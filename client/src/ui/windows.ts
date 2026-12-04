@@ -103,6 +103,11 @@ const WIN_MAX_SHARE = 0.8;
 const CLOSE_OVERHANG = 34;
 /** The close cross of a window on a touch screen hangs this far out of its corner (see touch.css). */
 const CLOSE_OVERHANG_TOUCH = 0;
+/** Besides on opening, on a change of size and on a resize, the window's measures are taken again this often (ms): the top bar or the minimap may have changed. */
+const REMEASURE_MS = 500;
+
+/** What the placement needs from the page, read in one go (reading the layout after the map moved its signs makes the browser lay out the page again). */
+interface Measures { ox: number; oy: number; vw: number; vh: number; w: number; h: number; top: number; avoid: { left: number; right: number; top: number; bottom: number }[]; at: number }
 
 export class WindowManager {
   private win: Win | null = null;
@@ -110,10 +115,14 @@ export class WindowManager {
   private anchor: (() => Anchor | null) | null = null;
   /** Re-places the window when its content grows or shrinks (the map's frame callback alone is too slow to catch that). */
   private watch: ResizeObserver | null = null;
+  private m: Measures | null = null;
+  private placed = '';
 
   /** <paramref name="avoid"/>: parts of the screen a window should not cover (the minimap, the home button and the report tags). */
   constructor(private readonly root: HTMLElement, private readonly topBottom: () => number,
-    private readonly avoid: () => DOMRect[] = () => []) {}
+    private readonly avoid: () => DOMRect[] = () => []) {
+    window.addEventListener('resize', () => { this.m = null; });
+  }
 
   get current(): Target | null { return this.target; }
   get isOpen(): boolean { return this.win !== null; }
@@ -128,8 +137,10 @@ export class WindowManager {
     this.anchor = anchor;
     win.el.style.visibility = 'hidden';
     this.root.appendChild(win.el);
-    this.reposition();
-    this.watch = new ResizeObserver(() => this.reposition());
+    this.m = null;
+    this.placed = '';
+    this.reposition(true);
+    this.watch = new ResizeObserver(() => this.reposition(true));
     this.watch.observe(win.el);
   }
 
@@ -143,43 +154,28 @@ export class WindowManager {
     this.win = null;
     this.target = null;
     this.anchor = null;
+    this.m = null;
   }
 
   update(data: WinData): void {
     if (!this.win) return;
     this.win.update(data);
-    if (this.win.gone()) this.close();
+    if (this.win.gone()) { this.close(); return; }
+    this.win.refreshMore(); // (new content may scroll where the old did not; the window's own size change is caught by the ResizeObserver)
   }
 
-  /** Called every frame: the window follows its target over the map and stays on screen. */
-  reposition(): void {
+  /** Called every frame: the window follows its target over the map and stays on screen. Only the anchor is new on most frames: the page is measured
+   * (`measure`) when the window opens or changes size, the screen is resized, on `remeasure` and every REMEASURE_MS; a frame that only moves the window reads no layout. */
+  reposition(remeasure = false): void {
     const win = this.win;
     if (!win) return;
+    const now = performance.now();
+    if (remeasure || !this.m || now - this.m.at > REMEASURE_MS) this.m = this.measure(win);
+    const m = this.m;
     const el = win.el;
-    win.refreshMore();
-    // The interface layer may be inset from the screen (a notch, rounded corners: touch.css), so everything is worked out inside its own box.
-    const rr = this.root.getBoundingClientRect(), ox = rr.left, oy = rr.top;
-    const vw = rr.width, vh = Math.min(rr.height, (window.visualViewport?.height ?? Infinity) - oy); // (above the on-screen keyboard)
+    const { ox, oy, vw, vh, w, h, top } = m;
     const a0 = this.anchor?.();
     const a = a0 ? { ...a0, x: a0.x - ox, y: a0.y - oy } : a0;
-    el.style.maxHeight = '';
-    const topBar = this.topBottom() - oy + MARGIN;
-    // At most 80% of the screen (and never more than fits under the top bar); a long body scrolls inside the window. Set before measuring.
-    let maxH = Math.max(120, Math.min(vh * WIN_MAX_SHARE, vh - topBar - 46 - MARGIN));
-    el.style.setProperty('--win-max', `${Math.round(maxH)}px`);
-    // The title, the frame and the foot add to the body's height: the window as a whole must fit, so what is over is taken off the body's share.
-    const room = vh - topBar - 46 - MARGIN; // (46: room for the close cross above the window)
-    if (el.offsetHeight > room) {
-      maxH = Math.max(100, maxH - (el.offsetHeight - room));
-      el.style.setProperty('--win-max', `${Math.round(maxH)}px`);
-    }
-    const w = el.offsetWidth, h = el.offsetHeight;
-    // The close cross hangs out of the window's top right corner (theme.css): the window is placed so that the cross, too, stays clear of the top bar
-    // and of the timer under it (it used to sit on the timer: only the window's own box was kept under the bar).
-    const cross = el.querySelector<HTMLElement>('.win-close');
-    let up = 0;
-    if (cross && cross.offsetParent) { const cr = cross.getBoundingClientRect(), er = el.getBoundingClientRect(); up = Math.max(0, Math.round(er.top - cr.top)); }
-    const top = topBar + up;
     let x: number, y: number;
     if (vw < 760 || !a) {
       // A narrow window: a sheet at the bottom of the screen.
@@ -194,8 +190,7 @@ export class WindowManager {
     }
     // Stay off the minimap and the home button: above them if there is room, else beside them.
     if (vw >= 760) {
-      for (const r0 of this.avoid()) {
-        const r = { left: r0.left - ox, right: r0.right - ox, top: r0.top - oy, bottom: r0.bottom - oy };
+      for (const r of m.avoid) {
         if (x + w <= r.left || x >= r.right || y + h <= r.top || y >= r.bottom) continue;
         if (r.top - h - MARGIN >= top) y = r.top - h - MARGIN;
         else if (r.left - w - MARGIN >= MARGIN) x = r.left - w - MARGIN;
@@ -212,8 +207,40 @@ export class WindowManager {
     }
     x = Math.max(MARGIN, Math.min(vw - w - MARGIN - over, x));
     y = Math.max(top, Math.min(vh - h - MARGIN, y));
+    const placed = `${Math.round(x)},${Math.round(y)}`;
+    if (placed === this.placed) return;
+    this.placed = placed;
     el.style.left = `${Math.round(x)}px`;
     el.style.top = `${Math.round(y)}px`;
     el.style.visibility = '';
+  }
+
+  /** Reads what placing the window needs from the page and sets its height limit (all the layout reads of a placement happen here). */
+  private measure(win: Win): Measures {
+    const el = win.el;
+    win.refreshMore();
+    if (el.style.maxHeight) el.style.maxHeight = '';
+    // The interface layer may be inset from the screen (a notch, rounded corners: touch.css), so everything is worked out inside its own box.
+    const rr = this.root.getBoundingClientRect(), ox = rr.left, oy = rr.top;
+    const vw = rr.width, vh = Math.min(rr.height, (window.visualViewport?.height ?? Infinity) - oy); // (above the on-screen keyboard)
+    const topBar = this.topBottom() - oy + MARGIN;
+    // At most 80% of the screen (and never more than fits under the top bar); a long body scrolls inside the window. Set before measuring.
+    let maxH = Math.max(120, Math.min(vh * WIN_MAX_SHARE, vh - topBar - 46 - MARGIN));
+    const setMax = (v: number): void => { const s = `${Math.round(v)}px`; if (el.style.getPropertyValue('--win-max') !== s) el.style.setProperty('--win-max', s); };
+    setMax(maxH);
+    // The title, the frame and the foot add to the body's height: the window as a whole must fit, so what is over is taken off the body's share.
+    const room = vh - topBar - 46 - MARGIN; // (46: room for the close cross above the window)
+    if (el.offsetHeight > room) {
+      maxH = Math.max(100, maxH - (el.offsetHeight - room));
+      setMax(maxH);
+    }
+    const w = el.offsetWidth, h = el.offsetHeight;
+    // The close cross hangs out of the window's top right corner (theme.css): the window is placed so that the cross, too, stays clear of the top bar
+    // and of the timer under it (it used to sit on the timer: only the window's own box was kept under the bar).
+    const cross = el.querySelector<HTMLElement>('.win-close');
+    let up = 0;
+    if (cross && cross.offsetParent) { const cr = cross.getBoundingClientRect(), er = el.getBoundingClientRect(); up = Math.max(0, Math.round(er.top - cr.top)); }
+    const avoid = vw >= 760 ? this.avoid().map((r0) => ({ left: r0.left - ox, right: r0.right - ox, top: r0.top - oy, bottom: r0.bottom - oy })) : [];
+    return { ox, oy, vw, vh, w, h, top: topBar + up, avoid, at: performance.now() };
   }
 }
