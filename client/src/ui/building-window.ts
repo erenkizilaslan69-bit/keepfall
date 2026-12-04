@@ -29,12 +29,12 @@ export class BuildingWin extends Win {
         <div class="kf-prod-txt"><small>${t('Üretim')}</small><b data-f="output"></b><small data-f="capacity"></small></div>
       </div>
       <div class="kf-crew">
-        <button class="kf-btn kf-btn--danger kf-btn--sq" data-act="out" title="${t('Bir işçiyi boşa al')}" aria-label="${t('Bir işçiyi boşa al')}">−</button>
+        <button class="kf-btn kf-btn--sq" data-act="out" title="${t('Bir işçiyi boşa al')}" aria-label="${t('Bir işçiyi boşa al')}">−</button>
         <div class="kf-crew-mid"><small>${t('Çalışan')}</small><b data-f="workers"></b><div class="kf-slots" data-f="slots"></div></div>
-        <button class="kf-btn kf-btn--green kf-btn--sq" data-act="in" title="${t('Boştan bir işçi ata')}" aria-label="${t('Boştan bir işçi ata')}">+</button>
+        <button class="kf-btn kf-btn--sq" data-act="in" title="${t('Boştan bir işçi ata')}" aria-label="${t('Boştan bir işçi ata')}">+</button>
       </div>
       <div class="row sub center"><span data-f="idle"></span></div>
-      <div class="upgrade-box"><button class="kf-btn kf-btn--big kf-btn--wide" data-act="upgrade"></button>
+      <div class="upgrade-box"><button class="kf-btn kf-btn--big kf-btn--wide btn-go" data-act="upgrade"></button>
         <div class="gbar hidden" data-f="progress"><div class="fill"></div></div></div>
       ${b.product === null ? `
       <h4>${t('Silah üretimi')} <small data-f="speed"></small></h4>
@@ -133,7 +133,7 @@ export class BuildingWin extends Win {
         box.insertAdjacentHTML('beforeend', `
           <div class="order" data-order="${i}">${box === orphans ? weaponChip(o.unitId, esc(tr(o.name)), o.remaining) : `<b class="order-n">×${o.remaining}</b>`}
             <div class="gbar"><div class="fill"></div><span class="gbar-text" data-f="eta"></span></div>
-            <button class="btn-round btn-red" data-act="cancel" data-n="${i}" title="${t('Kalanları iptal et, kaynakları geri al')}" aria-label="${t('Kalanları iptal et, kaynakları geri al')}">×</button></div>`);
+            <button class="btn-round" data-act="cancel" data-n="${i}" title="${t('Kalanları iptal et, kaynakları geri al')}" aria-label="${t('Kalanları iptal et, kaynakları geri al')}">×</button></div>`);
       });
     }
     // the time left: the queue is worked through in order, so an order is done after everything before it; the forge's real pace

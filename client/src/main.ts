@@ -60,7 +60,8 @@ import { guarded, installErrorReporting } from './error-report';
 import { ChallengeScreen, loadStars, nextOf, resultHtml, saveStars } from './ui/challenges';
 import './ui/progress.css';
 import './ui/hud-wood.css'; // (the in-game HUD in wood and parchment)
-import './ui/lobby-wood.css'; // (last: the lobby in the same wood and parchment)
+import './ui/lobby-wood.css'; // (the lobby in the same wood and parchment)
+import './ui/button-roles.css'; // (last: the one green / red / neutral button rule)
 import { ProgressScreen, animateXpBars, mergeDelta, progressPanelHtml } from './ui/progress';
 import { addBonusXp } from './progress/catalog';
 import { questTracker } from './ui/quests';
@@ -805,7 +806,7 @@ async function stepAside(): Promise<void> {
   const box = document.createElement('div');
   box.className = 'guide-overlay';
   box.style.zIndex = '90000';
-  box.innerHTML = `<div class="guide paper" role="alertdialog"><div class="ribbon ribbon-blue guide-title">${t('Başka bir sekmede açık')}</div><div class="guide-body"><p>${t('Keepfall bu tarayıcıda başka bir sekmede açıldı ve koltuğunu o aldı. Burada oynamaya devam etmek için sayfayı yenile.')}</p><section class="set-links"><button class="btn btn-red" data-act="reload">${t('Sayfayı yenile')}</button></section></div></div>`;
+  box.innerHTML = `<div class="guide paper" role="alertdialog"><div class="ribbon ribbon-blue guide-title">${t('Başka bir sekmede açık')}</div><div class="guide-body"><p>${t('Keepfall bu tarayıcıda başka bir sekmede açıldı ve koltuğunu o aldı. Burada oynamaya devam etmek için sayfayı yenile.')}</p><section class="set-links"><button class="btn btn-go" data-act="reload">${t('Sayfayı yenile')}</button></section></div></div>`;
   box.querySelector('[data-act="reload"]')!.addEventListener('click', () => location.reload());
   document.body.appendChild(box);
 }
@@ -860,7 +861,7 @@ async function connectOnSite(): Promise<void> {
       await sleep(1000);
     }
     await new Promise<void>((resolve) => {
-      app.innerHTML = `<div class="screen kf-connect"><p>${t('Bağlanılamadı.')}</p><button class="btn" id="kf-retry">${t('Yeniden dene')}</button></div>`;
+      app.innerHTML = `<div class="screen kf-connect"><p>${t('Bağlanılamadı.')}</p><button class="btn btn-go" id="kf-retry">${t('Yeniden dene')}</button></div>`;
       document.getElementById('kf-retry')!.addEventListener('click', () => resolve());
     });
   }

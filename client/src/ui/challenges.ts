@@ -124,7 +124,7 @@ function cardHtml(card: ChallengeCard, open: boolean, stars: number): string {
       <p class="ch-facts muted small">${emblemHtml(card.kingdom, 'emblem-rank')}<span>${t('Krallığın')}: <b>${esc(kingdom)}</b></span> · <span>${botsLine(card)}</span>${deck ? ` · <span>${t('Deste')}: ${deck}</span>` : ''}</p>
       <ul class="ch-goals">${goalsByStar(card)}</ul>
       ${open
-        ? `<button class="btn ${stars > 0 ? '' : 'kf-btn--green'}" data-play="${esc(card.id)}">${stars > 0 ? t('Tekrar oyna') : t('Başla')}</button>`
+        ? `<button class="btn btn-go" data-play="${esc(card.id)}">${stars > 0 ? t('Tekrar oyna') : t('Başla')}</button>`
         : `<p class="ch-locked muted small">${t('Önceki meydan okumayı bir yıldızla geçince açılır.')}</p>`}
     </article>`;
 }
@@ -144,7 +144,7 @@ export class ChallengeScreen {
           ${list.challenges.map((c) => cardHtml(c, isOpen(c, list, stars), stars[c.id] ?? 0)).join('')}
         </div>
         <p class="error" id="ch-error"></p>
-        <div class="start"><button class="btn wide" data-back>${t('Ana menüye dön')}</button></div>
+        <div class="start"><button class="btn btn-exit wide" data-back>${t('Ana menüye dön')}</button></div>
       </div>`;
     parent.appendChild(root);
     const error = root.querySelector<HTMLElement>('#ch-error')!;

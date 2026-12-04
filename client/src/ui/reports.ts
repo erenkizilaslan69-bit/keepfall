@@ -114,7 +114,7 @@ export class ReportTags {
     const win = document.createElement('div');
     win.className = 'win paper-dark report-win letter-win';
     const close = document.createElement('button');
-    close.className = 'btn-round btn-red win-close';
+    close.className = 'btn-round win-close';
     close.dataset.close = '';
     close.title = tt('Kapat (Esc)');
     close.innerHTML = '<i class="ico ico-close"></i>';
@@ -170,9 +170,9 @@ export class ReportTags {
   private open(content: string): void {
     this.modal.innerHTML = `
       <div class="win paper-dark report-win">
-        <button class="btn-round btn-red win-close" data-close title="${tt('Kapat (Esc)')}"><i class="ico ico-close"></i></button>
+        <button class="btn-round win-close" data-close title="${tt('Kapat (Esc)')}"><i class="ico ico-close"></i></button>
         ${content}
-        <div class="win-foot"><button class="btn" data-close>${tt('Tamam')}</button></div>
+        <div class="win-foot"><button class="btn btn-go" data-close>${tt('Tamam')}</button></div>
       </div>`;
     this.modal.classList.remove('hidden');
     this.onOpened?.();

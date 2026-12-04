@@ -47,7 +47,7 @@ export class ForestWin extends Win {
       <div class="row"><span>${tt('Bölge')}</span><b data-f="who"></b></div>
       <div class="row sub"><span data-f="status"></span></div>
       <div class="row"><select data-f="source" title="${tt('Gözcü hangi meslekten çıksın')}">${sources(s)}</select>
-        <button class="btn" data-act="explore" title="${tt('Gözcü bölgenin yolunu yürür, yakındaki yerleri bulur ve döner (ortadaki büyük kamp da görünür)')}">${tt('Bu bölgeyi keşfet')}</button></div>
+        <button class="btn btn-go" data-act="explore" title="${tt('Gözcü bölgenin yolunu yürür, yakındaki yerleri bulur ve döner (ortadaki büyük kamp da görünür)')}">${tt('Bu bölgeyi keşfet')}</button></div>
       <div class="gbar hidden" data-f="bar"><div class="fill"></div></div>
       <h4>${tt('Bulunanlar')}</h4>
       <div data-f="list" class="site-list"></div>
@@ -134,12 +134,12 @@ export class SiteWin extends Win {
         ${units}
         <div class="row" data-f="priority-row"><span data-f="priority-label">${tt('Okçu hedefi')}</span><select data-f="priority">${priority}</select></div>
         <div class="row"><small class="muted-ink" data-f="total"></small>
-          <button class="btn btn-red" data-act="send">${kind === 'village' ? tt('Yağmala') : tt('Saldır')}</button></div>
+          <button class="btn btn-go" data-act="send">${kind === 'village' ? tt('Yağmala') : tt('Saldır')}</button></div>
       </div>`;
     const chest = kind !== 'chest' ? '' : `
       <h4>${tt('Gözcü')}</h4>
       <div class="row"><select data-f="source" title="${tt('Gözcü hangi meslekten çıksın')}">${sources(s)}</select>
-        <button class="btn" data-act="chest" title="${tt('Gözcü sandığı alır ve altını eve getirir')}">${tt('Gözcü gönder')}</button></div>
+        <button class="btn btn-go" data-act="chest" title="${tt('Gözcü sandığı alır ve altını eve getirir')}">${tt('Gözcü gönder')}</button></div>
       <div class="gbar hidden" data-f="bar"><div class="fill"></div></div>
       <div class="row sub"><span data-f="mission"></span></div>`;
     this.body.innerHTML = `

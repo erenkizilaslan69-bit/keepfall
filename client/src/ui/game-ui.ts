@@ -346,7 +346,7 @@ export class GameUi {
     if (seat === null || !s) return;
     const report = s.scouting.reports.find((r) => r.targetSeat === seat);
     const player = this.room?.players.find((p) => p.seat === seat);
-    const html = `<button class="btn-round btn-red win-close" data-act="close" title="${t('Kapat (Esc)')}"><i class="ico ico-close"></i></button>
+    const html = `<button class="btn-round win-close" data-act="close" title="${t('Kapat (Esc)')}"><i class="ico ico-close"></i></button>
       ${report ? scoutReportHtml(report, s.elapsedSeconds)
         : `<div class="rep-title ribbon ribbon-yellow">${esc(tr(player?.name ?? '?'))}</div><p class="rep-note">${t('Henüz gözcü raporu yok. Gözcüyü rakip kalenin penceresinden gönderirsin.')}</p>`}
       <div class="scroll-foot"><button class="btn" data-act="open">${t('Kale penceresi')}</button></div>`;
@@ -458,10 +458,10 @@ export class GameUi {
     let text: string;
     if (room.allHumansOut && host) {
       text = humans <= 1 ? t('Maçta sadece botlar kaldı. İzleyebilir ya da hemen yeni bir maça geçebilirsin.') : t('Tüm insanlar elendi, maçta sadece botlar kaldı.');
-      buttons.push(humans <= 1 ? ['newMatch', t('Yeni maç'), 'btn-red'] : ['finish', t('Maçı bitir'), 'btn-red'], ['menu', t('Menü'), '']);
+      buttons.push(humans <= 1 ? ['newMatch', t('Yeni maç'), 'btn-go'] : ['finish', t('Maçı bitir'), 'btn-exit'], ['menu', t('Menü'), 'btn-exit']);
     } else {
       text = room.allHumansOut ? t('Tüm insanlar elendi. Maçı oda sahibi bitirir ya da izlemeye devam edersin.') : t('Maç diğer oyuncular için sürüyor. Haritayı izleyebilir ya da odadan çıkabilirsin.');
-      buttons.push(['leave', t('Odadan çık'), ''], ['newRoom', t('Yeni oda'), '']);
+      buttons.push(['leave', t('Odadan çık'), 'btn-exit'], ['newRoom', t('Yeni oda'), 'btn-go']);
     }
     const key = `${text}|${buttons.map((b) => b[0]).join(',')}`;
     if (this.finish.dataset.key !== key) {

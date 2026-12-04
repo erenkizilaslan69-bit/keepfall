@@ -119,7 +119,7 @@ export class ProgressScreen {
           <h2>${t('Başarımlar')} <span class="muted small">${got} / ${total}</span></h2>
           <ul class="pg-achs">${list}</ul>
         </div>
-        <div class="start"><button class="btn wide" data-back>${t('Ana menüye dön')}</button></div>
+        <div class="start"><button class="btn btn-exit wide" data-back>${t('Ana menüye dön')}</button></div>
       </div>`;
   }
 }

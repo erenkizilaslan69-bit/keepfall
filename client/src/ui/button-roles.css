@@ -1,0 +1,37 @@
+/* THE BUTTON COLOUR RULE of the whole game — this file is the only place it is defined (loaded last).
+   Every button has one of three roles; the role is a class in its markup:
+     GREEN    .btn-go    start / confirm / a form's own action:
+                         Oyna, Maçı başlat, Hazırım, Aynı oyuncularla yeni maç, Yeni maç, Yeni oda, Tekrar dene, Sonraki meydan okuma, Oyun/Oda kur,
+                         Oyuna/Odaya katıl, Katıl, Kaydet, Tamam, Anladım, Yükselt, Büyüt, Gözcü/Ulak/Hayalet gönder, Saldır, Yağmala, Bu bölgeyi keşfet,
+                         Yeni hedefe gönder, Raporu ayarla, Kılıkta gönder, Rüşvet, Kirala, Düşük grafiğe geç, Yeniden dene, Sayfayı yenile, a challenge's play
+     RED      .btn-exit  leave / back / out:
+                         Ayrıl, Odadan çık, Ana menüye dön, Lobiye dön, Menü, Maçı bitir, Oyundan çık, Meydan okumalar (back to the list), Çıkar (a bot or
+                         a player), Geri çağır (an army home)
+     NEUTRAL  (no class) everything else, in wood: Vazgeç, Şimdi değil, Atla, the windows' × (close), tabs, +1/+5 and − / + steppers, Tümü/Yarısı, copy
+                         and invite buttons, the settings' small buttons, the menu's other buttons, the round buttons of the top bar, the bot level
+   Not part of the rule: the rivals' own colours (the HUD's camera planks, .kf-btn[data-color]) — they tell the players apart. */
+
+/* neutral: wood */
+.kf-btn, .btn, .btn-round { --c: #8f5f34; --c-hi: #bd8a57; --c-lo: #5c3818; --edge: #2a170a; color: #fff6dc; }
+/* green: start / confirm */
+.kf-btn.btn-go, .btn.btn-go, .btn-round.btn-go { --c: #4f9a3a; --c-hi: #86cf62; --c-lo: #2c5f1f; --edge: #12310b; }
+/* red: leave / back */
+.kf-btn.btn-exit, .btn.btn-exit, .btn-round.btn-exit { --c: #b4533a; --c-hi: #dc8267; --c-lo: #6e2617; --edge: #33110a; }
+/* the old colour classes, if anything still uses them, follow the rule */
+.btn-red, .kf-btn--danger { --c: #b4533a; --c-hi: #dc8267; --c-lo: #6e2617; --edge: #33110a; }
+.kf-btn--green { --c: #4f9a3a; --c-hi: #86cf62; --c-lo: #2c5f1f; --edge: #12310b; }
+/* a pressed toggle ("Hazırım ✓"): a little darker, still its colour */
+.btn.btn-go.on { filter: brightness(.9) saturate(.9); box-shadow: inset 0 calc(2px * var(--u, 1)) calc(4px * var(--u, 1)) rgba(0, 0, 0, .35); }
+/* the screen's main action stays the most eye-catching thing on it: a golden rim and glow (Oyna, Maçı başlat, Aynı oyuncularla yeni maç) */
+#play, #start, #again {
+  outline: calc(2px * var(--u, 1)) solid rgba(245, 215, 122, .85); outline-offset: calc(1px * var(--u, 1));
+  box-shadow: inset 0 calc(2px * var(--u, 1)) 0 rgba(255, 255, 255, .4), inset 0 calc(-3px * var(--u, 1)) 0 rgba(0, 0, 0, .16),
+    0 var(--d) 0 var(--c-lo), 0 var(--d) 0 calc(3px * var(--u, 1)) var(--edge), 0 0 calc(14px * var(--u, 1)) rgba(245, 215, 122, .45),
+    0 calc(var(--d) + 5px) calc(9px * var(--u, 1)) rgba(0, 0, 0, .35);
+}
+#play:disabled, #start:disabled { outline-color: transparent; }
+/* the rivals' colours (camera planks, coloured kf-btn) stay theirs: theme.css / hud-wood.css */
+.kf-btn[data-color="blue"] { --c: #4d7898; --c-hi: #7ea4c0; --c-lo: #2b4a62; --edge: #13222e; }
+.kf-btn[data-color="red"] { --c: #ad573c; --c-hi: #d4836a; --c-lo: #6b2b1b; --edge: #32130a; }
+/* light words on green and red (a button that was gold before, such as the upgrade, had dark words) */
+.kf-btn.btn-go, .btn.btn-go, .kf-btn.btn-exit, .btn.btn-exit { color: #fff; text-shadow: 0 calc(2px * var(--u, 1)) 0 rgba(0, 0, 0, .5); }

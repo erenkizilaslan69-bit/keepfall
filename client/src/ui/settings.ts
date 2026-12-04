@@ -54,7 +54,7 @@ export function confirmLeave(): void {
       <div class="guide-body settings-body">
         <p>${t('Maçtan ayrılırsan kalen savunmasız kalır. Aynı oda koduyla istediğin zaman geri dönebilirsin.')}</p>
         <section class="set-links">
-          <button class="btn btn-red" data-act="yes">${t('Ayrıl')}</button>
+          <button class="btn btn-exit" data-act="yes">${t('Ayrıl')}</button>
           <button class="btn" data-act="no">${t('Vazgeç')}</button>
         </section>
       </div>
@@ -86,7 +86,7 @@ function showInfo(kind: 'about' | 'privacy'): void {
         <dl>${CREDITS.map(([k, v]) => `<dt>${k}</dt><dd>${CRAZY ? v.replace(/\s*\(pixelfrog-assets\.itch\.io\/tiny-swords\)/, '') : v}</dd>`).join('')}</dl>`;
   box.innerHTML = `
     <div class="guide settings paper info-win" role="dialog" aria-label="${kind === 'privacy' ? t('Gizlilik') : t('Oyun hakkında')}">
-      <button class="btn-round btn-red guide-close" data-act="close-info" title="${t('Kapat (Esc)')}" aria-label="${t('Kapat')}"><i class="ico ico-close"></i></button>
+      <button class="btn-round guide-close" data-act="close-info" title="${t('Kapat (Esc)')}" aria-label="${t('Kapat')}"><i class="ico ico-close"></i></button>
       <div class="guide-body settings-body set-about">${body}</div>
     </div>`;
   const end = (): void => { box.remove(); window.removeEventListener('keydown', onInfoKey, true); };
@@ -158,7 +158,7 @@ export function toggleSettings(): void {
   overlay.innerHTML = `
     <div class="guide settings paper" role="dialog" aria-label="${t('Ayarlar')}">
       <div class="ribbon ribbon-blue guide-title">${t('Ayarlar')}</div>
-      <button class="btn-round btn-red guide-close" data-act="close" title="${t('Kapat (Esc)')}" aria-label="${t('Kapat')}"><i class="ico ico-close"></i></button>
+      <button class="btn-round guide-close" data-act="close" title="${t('Kapat (Esc)')}" aria-label="${t('Kapat')}"><i class="ico ico-close"></i></button>
       <div class="set-tabs" role="tablist">
         ${tab('sound', t('Ses'))}${tab('display', t('Görüntü'))}${tab('language', t('Dil'))}${tab('game', t('Oyun'))}${tab('controls', t('Kontroller'))}
       </div>
@@ -204,7 +204,7 @@ export function toggleSettings(): void {
       <div class="set-links set-foot">
         <button class="btn small" data-act="about">${t('Oyun hakkında')}</button>
         <button class="btn small" data-act="privacy">${t('Gizlilik')}</button>
-        ${leaveAction ? `<button class="btn small btn-red" data-act="leave">${t('Ana menüye dön')}</button>` : ''}
+        ${leaveAction ? `<button class="btn small btn-exit" data-act="leave">${t('Ana menüye dön')}</button>` : ''}
       </div>
     </div>`;
   const q = <T extends HTMLElement>(sel: string) => overlay.querySelector<T>(sel)!;

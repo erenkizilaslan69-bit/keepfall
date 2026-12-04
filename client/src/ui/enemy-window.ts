@@ -38,7 +38,7 @@ export class EnemyWin extends Win {
       <div class="win-sec" data-sec="scout">
       <h4>${tt('Gözcü')}</h4>
       <div class="row"><select data-f="source" title="${tt('Gözcü hangi meslekten çıksın')}">${sources}</select>
-        <button class="btn" data-act="scout" title="${tt('Görevdeki gözcü çalışmaz ama yemek yer; dönünce boşta olur')}">${tt('Gözcü gönder')}</button></div>
+        <button class="btn btn-go" data-act="scout" title="${tt('Görevdeki gözcü çalışmaz ama yemek yer; dönünce boşta olur')}">${tt('Gözcü gönder')}</button></div>
       <div class="row sub"><span data-f="scout-info"></span></div>
       <div class="gbar hidden" data-f="scout-bar"><div class="fill"></div></div>
       <div data-f="report"></div>
@@ -54,7 +54,7 @@ export class EnemyWin extends Win {
       </div>
       <textarea class="envoy-text" data-f="env-text" rows="2" ${messagesOn() ? '' : 'hidden'} placeholder="${tt('Mesaj (isteğe bağlı)')}" aria-label="${tt('Ulak mesajı')}"></textarea>
       <div class="row"><small class="muted-ink" data-f="env-total"></small>
-        <button class="btn" data-act="envoy">${tt('Ulak gönder')}</button></div>
+        <button class="btn btn-go" data-act="envoy">${tt('Ulak gönder')}</button></div>
       <div class="row sub"><span data-f="env-info"></span></div>
       </div>
       <div class="win-sec" data-sec="attack">
@@ -71,7 +71,7 @@ export class EnemyWin extends Win {
           <select data-f="mode" title="${tt('Önünü kes: yolda karşılaştığı ilk orduyla savaşır ve eve döner; kimseyle karşılaşmazsa yolun yarısından döner. Rakip bunu bilemez.')}">
             <option value="attack">${tt('Saldır (kaleye)')}</option><option value="intercept">${tt('Önünü kes (yolda karşıla, dön)')}</option></select></div>
         <div class="row"><small class="muted-ink" data-f="total"></small>
-          <button class="btn btn-red" data-act="send">${tt('Saldır')}</button></div>
+          <button class="btn btn-go" data-act="send">${tt('Saldır')}</button></div>
       </div>
       </div>`;
     // On a touch screen the three parts (scout, envoy, attack) are tabs: one at a time fits the screen, and its main button is always in sight. On a desktop all three stay in a column.

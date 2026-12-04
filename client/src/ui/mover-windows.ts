@@ -27,9 +27,9 @@ export class ArmyWin extends Win {
       <p class="muted-ink small" data-f="mode"></p>
       <h4>${tt('Yeni emir')}</h4>
       <div class="row"><select data-f="dest" title="${tt('Ordu bulunduğu yerden yeni hedefe yol ağı üzerinden yürür')}"></select></div>
-      <div class="row center"><button class="btn" data-act="redirect" title="${tt('Ordu bulunduğu yerden yeni hedefe yürür; rakipler yalnız yönünü görür, hedefini değil')}">${tt('Yeni hedefe gönder')}</button></div>
+      <div class="row center"><button class="btn btn-go" data-act="redirect" title="${tt('Ordu bulunduğu yerden yeni hedefe yürür; rakipler yalnız yönünü görür, hedefini değil')}">${tt('Yeni hedefe gönder')}</button></div>
       <p class="muted-ink small" data-f="why"></p>
-      <div class="row center"><button class="btn btn-red" data-act="recall" title="${tt('Bulunduğu yerden aynı yoldan eve döner')}">${tt('Geri çağır')}</button></div>`;
+      <div class="row center"><button class="btn btn-exit" data-act="recall" title="${tt('Bulunduğu yerden aynı yoldan eve döner')}">${tt('Geri çağır')}</button></div>`;
     this.body.addEventListener('click', (e) => void this.click(e));
     this.update({ castle: s, room: null });
   }

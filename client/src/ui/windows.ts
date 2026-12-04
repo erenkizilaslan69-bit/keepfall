@@ -53,7 +53,7 @@ export abstract class Win {
     this.el = document.createElement('div');
     this.el.className = 'win paper hit';
     this.el.innerHTML = `
-      <button class="btn-round btn-red win-close" data-close title="Kapat (Esc)"><i class="ico ico-close"></i></button>
+      <button class="btn-round win-close" data-close title="Kapat (Esc)"><i class="ico ico-close"></i></button>
       <div class="win-title ribbon ribbon-sm ribbon-${ribbon}"></div>
       <div class="win-body"></div>
       <div class="win-more" aria-hidden="true"><i class="up"></i><i class="down"></i></div>`;

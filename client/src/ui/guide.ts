@@ -176,10 +176,10 @@ export function toggleGuide(auto = false): void {
   overlay.innerHTML = `
     <div class="guide paper" role="dialog" aria-label="${t('Nasıl oynanır')}">
       <div class="ribbon ribbon-blue guide-title">${t('Nasıl oynanır')}</div>
-      <button class="btn-round btn-red guide-close" data-act="close" title="${t('Kapat (Esc)')}" aria-label="${t('Kapat')}"><i class="ico ico-close"></i></button>
+      <button class="btn-round guide-close" data-act="close" title="${t('Kapat (Esc)')}" aria-label="${t('Kapat')}"><i class="ico ico-close"></i></button>
       ${quickStart()}
       <div class="guide-body"><p class="guide-note">${t('Yükleniyor…')}</p></div>
-      <div class="guide-foot"><button class="btn kf-btn--green" data-act="close">${document.documentElement.classList.contains('in-game') ? t('Anladım, Savaşa Başla!') : t('Anladım!')}</button></div>
+      <div class="guide-foot"><button class="btn btn-go" data-act="close">${document.documentElement.classList.contains('in-game') ? t('Anladım, Savaşa Başla!') : t('Anladım!')}</button></div>
     </div>`;
   overlay.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;

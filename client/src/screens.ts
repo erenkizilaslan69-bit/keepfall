@@ -104,7 +104,7 @@ export class HomeScreen {
         <div class="home-friends" id="friends-body"${friendsOpen ? '' : ' hidden'}>
           <div class="join-row host-row">
             ${hosted.steam ? `<label class="field">${t('Kimler katılabilir')} <select id="vis"><option value="friends">${t('Steam: arkadaşlar')}</option><option value="public">${t('Steam: herkese açık')}</option><option value="private">${t('Steam: özel (yalnız davet)')}</option><option value="lan">${t('LAN / IP adresiyle (Steam yok)')}</option></select></label>` : ''}
-            <button id="create" class="btn${hosted.steam ? '' : ' wide'}">${hosted.steam ? t('Oyun kur (ev sahibi)') : t('Oyun kur (LAN / IP)')}</button>
+            <button id="create" class="btn btn-go${hosted.steam ? '' : ' wide'}">${hosted.steam ? t('Oyun kur (ev sahibi)') : t('Oyun kur (LAN / IP)')}</button>
             ${hosted.steam ? `<button id="refresh" class="btn">${t('Açık oyunları listele')}</button>` : ''}
           </div>
           ${hosted.steam ? `<div class="mp-lobbies"><ul id="lobbies" class="players"></ul></div>` : ''}
@@ -112,17 +112,17 @@ export class HomeScreen {
             <summary>${t('LAN / IP (gelişmiş)')}</summary>
             <div class="join-row">
               <label class="field">${t('Ev sahibinin adresi')} <input id="code" maxlength="80" value="${esc(defaults.code)}" placeholder="192.168.1.5:47800#ABCDEF" autocomplete="off" spellcheck="false"></label>
-              <button id="join" class="btn btn-red">${t('Oyuna katıl')}</button>
+              <button id="join" class="btn btn-go">${t('Oyuna katıl')}</button>
             </div>
           </details>
         </div>
       </div>`
       : `<div class="or">${t('ya da arkadaşlarınla')}</div>
-        <button id="create" class="btn wide">${t('Oda kur')}</button>
+        <button id="create" class="btn btn-go wide">${t('Oda kur')}</button>
         <div class="or">${t('ya da')}</div>
         <div class="join-row">
           <label class="field">${t('Oda kodu')} <input id="code" maxlength="6" value="${esc(defaults.code)}" placeholder="ABCDEF" autocapitalize="characters"></label>
-          <button id="join" class="btn btn-red">${t('Odaya katıl')}</button>
+          <button id="join" class="btn btn-go">${t('Odaya katıl')}</button>
         </div>`;
     // The entrance: the living map behind, the logo, ONE plain main button ("Oyna"), the solo doors as second-rank buttons, the doors for friends as a
     // small card of their own, the name and the way out small at the foot. Two layouts were drawn (art/shots/ui-tur/home-*.png): 'b' (in use: no big
@@ -135,7 +135,7 @@ export class HomeScreen {
       <div class="screen menu paper home home-${layout}">
         ${logoHtml()}
         <p class="muted center kf-logo-sub">${t('Gizli krallıklar. Sahte ordular. Tek savaş.')}</p>
-        <button id="play" class="btn wide kf-btn--green home-play"><span class="home-play-word">${t('Oyna')}</span></button>
+        <button id="play" class="btn btn-go wide home-play"><span class="home-play-word">${t('Oyna')}</span></button>
         <button id="quick" class="kf-vh" hidden tabindex="-1" aria-hidden="true"></button><!-- (the old "start a match at once": kept out of sight for the test tools) -->
         ${friends && hosted ? friends : ''}
         <div class="home-second">
@@ -145,7 +145,7 @@ export class HomeScreen {
         ${friends && !hosted ? `<div class="home-friends">${friends}</div>` : ''}
         <div class="home-foot${steamName ? ' no-name' : ''}">
           ${steamName ? '' : `<label class="field home-name">${t('Adın')} <input id="name" maxlength="16" autocomplete="nickname" value="${esc(defaults.name)}" placeholder="${t('Oyuncu')}"></label>`}
-          ${desktop ? `<button id="quit" class="btn small home-quit">${t('Oyundan çık')}</button>` : ''}
+          ${desktop ? `<button id="quit" class="btn small btn-exit home-quit">${t('Oyundan çık')}</button>` : ''}
         </div>
         <p class="error" id="error">${esc(defaults.error ?? '')}</p>
       </div>`);
@@ -190,7 +190,7 @@ export class HomeScreen {
       list.innerHTML = found.length ? found.map((l) => `
         <li><span class="pname">${esc(l.name || t('Oyuncu'))}</span>
           <span class="tags"><span class="tag">${l.players}/${l.max}</span><span class="tag mode-tag" title="${esc(modeName(isModeId(l.mode) ? l.mode : 'quick'))}">${modeMinutes(isModeId(l.mode) ? l.mode : 'quick')} ${t('dk')}</span>
-          ${!l.compatible ? `<span class="tag warn">${t('farklı sürüm')}</span>` : l.phase !== 'lobby' ? `<span class="tag">${t('maçta')}</span>` : `<button class="btn small" data-lobby="${esc(l.id)}">${t('Katıl')}</button>`}</span></li>`).join('')
+          ${!l.compatible ? `<span class="tag warn">${t('farklı sürüm')}</span>` : l.phase !== 'lobby' ? `<span class="tag">${t('maçta')}</span>` : `<button class="btn small btn-go" data-lobby="${esc(l.id)}">${t('Katıl')}</button>`}</span></li>`).join('')
         : `<li class="empty"><span class="pname muted">${t('Açık oyun bulunamadı.')}</span></li>`;
     });
     list?.addEventListener('click', (e) => {
@@ -263,10 +263,10 @@ export class LobbyScreen {
               <label class="check"><input type="checkbox" id="fillbots"> ${t('Boş yerleri botla doldur')}</label>
               <select id="filllevel" aria-label="${t('Bot zorluğu')}"><option value="easy">${t('Kolay')}</option><option value="medium">${t('Orta')}</option><option value="hard">${t('Zor')}</option></select>
             </div>
-            <button class="btn${soloLobby ? ' hidden' : ''}" data-a="ready" id="ready"></button>
-            <button class="btn" data-a="leave" id="leave">${soloLobby ? t('Ana menüye dön') : t('Odadan çık')}</button>
+            <button class="btn btn-go${soloLobby ? ' hidden' : ''}" data-a="ready" id="ready"></button>
+            <button class="btn btn-exit" data-a="leave" id="leave">${soloLobby ? t('Ana menüye dön') : t('Odadan çık')}</button>
             <div class="start">
-              <button data-a="start" id="start" class="btn wide">${t('Maçı başlat')}</button>
+              <button data-a="start" id="start" class="btn btn-go wide">${t('Maçı başlat')}</button>
             </div>
             <p class="muted small center" id="solo-note" hidden></p>
             <p class="muted small center" id="start-hint"></p>
@@ -526,8 +526,8 @@ export class LobbyScreen {
         <span class="tags">
           ${p.isBot ? (me?.isHost ? botPicker(p.seat, p.botLevel ?? 'medium')
             : `<span class="tag">${t('bot · {0}', p.botLevel === 'easy' ? t('kolay') : p.botLevel === 'hard' ? t('zor') : t('orta'))}</span>`) : ''}
-          ${p.isBot && me?.isHost ? `<button class="btn small btn-red bot-rm" data-a="rmbot" data-seat="${p.seat}" title="${esc(t('Bot çıkar'))}">${t('Çıkar')}</button>` : ''}
-          ${!p.isBot && me?.isHost && p.seat !== this.mySeat ? `<button class="btn small" data-a="kick" data-seat="${p.seat}">${t('Çıkar')}</button>` : ''}
+          ${p.isBot && me?.isHost ? `<button class="btn small btn-exit bot-rm" data-a="rmbot" data-seat="${p.seat}" title="${esc(t('Bot çıkar'))}">${t('Çıkar')}</button>` : ''}
+          ${!p.isBot && me?.isHost && p.seat !== this.mySeat ? `<button class="btn small btn-exit" data-a="kick" data-seat="${p.seat}">${t('Çıkar')}</button>` : ''}
           ${p.isHost && !soloLobby ? `<span class="tag">${t('oda sahibi')}</span>` : ''}
           ${p.isBot || soloLobby ? '' : !p.connected ? `<span class="tag warn">${t('bağlantı yok')}</span>` : p.ready ? `<span class="tag ok">${t('hazır')}</span>` : `<span class="tag">${t('bekliyor')}</span>`}
         </span>
@@ -541,7 +541,7 @@ export class LobbyScreen {
 
     const ready = this.q<HTMLButtonElement>('#ready');
     ready.textContent = me?.ready ? t('Hazırım ✓') : t('Hazırım');
-    ready.classList.toggle('btn-red', !!me?.ready);
+    ready.classList.toggle('on', !!me?.ready); // (green either way: the button's role is "confirm", ✓ says it is pressed)
 
     const isHost = !!me?.isHost;
     // the host's saved length is offered once when the lobby opens; everybody sees the current one, only the host can change it
@@ -609,13 +609,13 @@ export class EndScreen {
           <div id="others"></div>
         </div>
         <div class="start end-foot">
-          <button data-a="again" id="again" class="btn wide kf-btn--green hidden">${t('Aynı oyuncularla yeni maç')}</button>
-          <button data-a="lobby" id="lobby" class="btn wide hidden">${t('Lobiye dön')}</button>
+          <button data-a="again" id="again" class="btn btn-go wide hidden">${t('Aynı oyuncularla yeni maç')}</button>
+          <button data-a="lobby" id="lobby" class="btn btn-exit wide hidden">${t('Lobiye dön')}</button>
           <p class="muted small center" id="lobby-hint"></p>
           <div class="ch-foot hidden" id="ch-foot">
-            <button data-a="ch-retry" class="btn wide kf-btn--green">${t('Tekrar dene')}</button>
-            <button data-a="ch-next" class="btn wide hidden">${t('Sonraki meydan okuma')}</button>
-            <button data-a="ch-list" class="btn wide">${t('Meydan okumalar')}</button>
+            <button data-a="ch-retry" class="btn btn-go wide">${t('Tekrar dene')}</button>
+            <button data-a="ch-next" class="btn btn-go wide hidden">${t('Sonraki meydan okuma')}</button>
+            <button data-a="ch-list" class="btn btn-exit wide">${t('Meydan okumalar')}</button>
           </div>
         </div>
         <p class="error" id="error"></p>

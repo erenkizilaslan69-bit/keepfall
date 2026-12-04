@@ -59,7 +59,7 @@ function offerLowGraphics(): void {
   box.setAttribute('role', 'alert');
   box.innerHTML = `
     <p>${t('Oyun yavaş çalışıyor (saniyede 30 kareden az). Ayarlardaki "Düşük grafik" efektleri, haritadaki süsleri ve sis yumuşatmasını azaltır; sayfa yeniden yüklenir, maçına geri dönersin.')}</p>
-    <div class="kf-lowfps-buttons"><button class="btn" data-act="on">${t('Düşük grafiğe geç')}</button><button class="btn btn-red" data-act="no">${t('Şimdi değil')}</button></div>`;
+    <div class="kf-lowfps-buttons"><button class="btn btn-go" data-act="on">${t('Düşük grafiğe geç')}</button><button class="btn" data-act="no">${t('Şimdi değil')}</button></div>`;
   box.addEventListener('click', (e) => {
     const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act === 'on') { setLowGraphics(true); location.reload(); }

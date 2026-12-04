@@ -90,7 +90,7 @@ export class KingdomUi {
     box.id = 'kingdom-decree';
     box.className = 'guide-overlay kingdom-decree';
     box.innerHTML = `
-      <button class="btn-round btn-red decree-x" data-close title="${tt('Kapat')}" aria-label="${tt('Kapat')}"><i class="ico ico-close"></i></button>
+      <button class="btn-round decree-x" data-close title="${tt('Kapat')}" aria-label="${tt('Kapat')}"><i class="ico ico-close"></i></button>
       <div class="decree paper kd-${esc(k.look)}" role="dialog" aria-label="${tt('Ferman')}">
         <div class="decree-seal">${emblemHtml(k.look, 'emblem-decree')}</div>
         <div class="decree-kicker">${tt('Ferman')}</div>
@@ -99,7 +99,7 @@ export class KingdomUi {
         <p class="decree-text">${esc(tr(k.decree))}</p>
         <ul class="decree-abilities">${k.abilities.map((a) => `<li><b>${esc(tr(a.name))}</b><span>${esc(tr(a.text))}</span></li>`).join('')}</ul>
         <p class="muted-ink small">${tt('Yeteneklerin düğmeleri sol üstteki <b>{0}</b> düğmesindeki panelde.', esc(tr(k.name)))}</p>
-        <button class="btn btn-red wide" data-close>${tt('Anladım')}</button>
+        <button class="btn btn-go wide" data-close>${tt('Anladım')}</button>
       </div>`;
     box.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
@@ -143,12 +143,12 @@ export class KingdomUi {
             <p class="muted-ink small">${tt('Rakibe yürüyen hayalet ordu: rakip onu gerçek sanır, savaşa girince dağılır. En çok {0} kişilik, kişi başı {1} altın.', k.numbers.decoyMaxSoldiers, k.numbers.decoyGoldPerSoldier)}</p>
             <label>${tt('Hedef')} <select data-f="decoy-target">${this.rivalOptions()}</select></label>
             <div class="kd-units">${this.unitInputs(c, 'decoy', { [first]: 10 })}</div>
-            <button class="btn" data-a="decoy">${tt('Hayalet gönder')} <span data-f="decoy-cost"></span></button>
+            <button class="btn btn-go" data-a="decoy">${tt('Hayalet gönder')} <span data-f="decoy-cost"></span></button>
           </section>
           <section><h4>${tt('Sahte rapor')} <small data-f="fake-state"></small></h4>
             <p class="muted-ink small">${tt('Rakip gözcüsü kaleni gözetlerse bu tabloyu okur (Kâhin hariç). Boş bırakırsan gerçeği görür.')}</p>
             <div class="kd-units">${this.unitInputs(c, 'fake', k.fakeReport ?? {})}</div>
-            <button class="btn" data-a="fake">${tt('Raporu ayarla')}</button>
+            <button class="btn btn-go" data-a="fake">${tt('Raporu ayarla')}</button>
           </section>`;
         break;
       case 'tuccar':
@@ -174,7 +174,7 @@ export class KingdomUi {
             <label>${tt('Alıcı')} <select data-f="env-target">${this.rivalOptions()}</select></label>
             <label>${tt('Adına')} <select data-f="env-as">${this.rivalOptions()}</select></label>
             <label>${tt('Mesaj')} <input data-f="env-msg" maxlength="${c.envoy.maxMessageLength}" placeholder="${tt('En az bir mesaj yaz')}"></label>
-            <button class="btn" data-a="envoy">${tt('Sahte ulak gönder')}</button>
+            <button class="btn btn-go" data-a="envoy">${tt('Sahte ulak gönder')}</button>
             <span class="muted-ink small" data-f="envoy-hint"></span>
           </section>
           <section><h4>${tt('Kılık değiştirme')} <small data-f="disguise-state"></small></h4>
@@ -182,7 +182,7 @@ export class KingdomUi {
             <label>${tt('Hedef')} <select data-f="dis-target">${this.rivalOptions()}</select></label>
             <label>${tt('Adına')} <select data-f="dis-as">${this.rivalOptions()}</select></label>
             <div class="kd-units">${this.unitInputs(c, 'dis')}</div>
-            <button class="btn btn-red" data-a="disguise">${tt('Kılıkta gönder')}</button>
+            <button class="btn btn-go" data-a="disguise">${tt('Kılıkta gönder')}</button>
           </section>`;
         break;
     }
@@ -200,7 +200,7 @@ export class KingdomUi {
     }).join('');
     this.panel.className = `kingdom-panel paper hit kd-${esc(k.id)} kd-layout-${cardLayout()}${this.panel.classList.contains('hidden') ? ' hidden' : ''}`;
     this.panel.innerHTML = `
-      <button class="btn-round btn-red kd-x" data-a="close" title="${tt('Kapat')}" aria-label="${tt('Kapat')}"><i class="ico ico-close"></i></button>
+      <button class="btn-round kd-x" data-a="close" title="${tt('Kapat')}" aria-label="${tt('Kapat')}"><i class="ico ico-close"></i></button>
       <div class="kd-card">
         <div class="kd-card-banner">${emblemHtml(k.look, 'emblem-card')}</div>
         <div class="kd-card-who"><h3>${esc(tr(k.name))}</h3><p class="kd-card-role">${esc(tr(k.title))}</p></div>
@@ -276,13 +276,13 @@ export class KingdomUi {
       if (box) box.innerHTML = armies.length === 0 ? `<p class="muted-ink small">${tt('Şu an gördüğün bir ordu yok.')}</p>` : armies.map((a) => {
         const size = a.units.reduce((n, u) => n + u.count, 0);
         const n = Math.floor(size * k.numbers.bribeMaxShare);
-        return `<div class="kd-row"><span>${tt('{0} ordusu · {1} asker', esc(name(a.ownerSeat)), size)}</span><button class="btn" data-a="bribe" data-id="${esc(a.id)}" data-n="${n}" ${n < 1 ? 'disabled' : ''}>${tt('Rüşvet ({0} asker, {1} altın)', n, Math.ceil(n * k.numbers.bribeGoldPerSoldier))}</button></div>`;
+        return `<div class="kd-row"><span>${tt('{0} ordusu · {1} asker', esc(name(a.ownerSeat)), size)}</span><button class="btn btn-go" data-a="bribe" data-id="${esc(a.id)}" data-n="${n}" ${n < 1 ? 'disabled' : ''}>${tt('Rüşvet ({0} asker, {1} altın)', n, Math.ceil(n * k.numbers.bribeGoldPerSoldier))}</button></div>`;
       }).join('');
       const cbox = this.panel.querySelector('[data-f="camps"]');
       if (cbox) cbox.innerHTML = camps.length === 0 ? `<p class="muted-ink small">${tt('Keşfettiğin bir kamp yok (gözcü gönder).')}</p>` : camps.map((s) => {
         const bandits = s.bandits.reduce((n, u) => n + u.count, 0);
         const price = s.kind === 'bigCamp' ? k.numbers.campPriceBig : k.numbers.campPriceSmall;
-        return `<div class="kd-row"><span>${s.kind === 'bigCamp' ? tt('Büyük kamp') : tt('Haydut kampı')} · ${tt('~{0} haydut', bandits)}</span><button class="btn" data-a="camp" data-id="${esc(s.id)}">${tt('Kirala ({0} altın)', price)}</button></div>`;
+        return `<div class="kd-row"><span>${s.kind === 'bigCamp' ? tt('Büyük kamp') : tt('Haydut kampı')} · ${tt('~{0} haydut', bandits)}</span><button class="btn btn-go" data-a="camp" data-id="${esc(s.id)}">${tt('Kirala ({0} altın)', price)}</button></div>`;
       }).join('');
     } else if (k.id === 'kahin') {
       const fakes = map.seen.filter((s) => s.fake);

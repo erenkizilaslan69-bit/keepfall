@@ -23,7 +23,7 @@ export class CastleWin extends Win {
         <div class="unit-head"><b>${esc(tr(u.name))}</b>
           <div class="chips">${faceChip(u.id, '', 0, 'home')}${weaponChip(u.id, '', 0, 'wep')}${iconChip('arming', '', 0, 'arm')}${iconChip('away', '', 0, 'away')}</div></div>
         <span class="stepper"><button class="btn" data-act="arm" data-n="1" title="">+1</button><button class="btn" data-act="arm" data-n="5">+5</button>
-          <button class="btn btn-red" data-act="disarm" data-n="1" title="${tt('Silahı bırak, boşa dön')}">−1</button></span>
+          <button class="btn" data-act="disarm" data-n="1" title="${tt('Silahı bırak, boşa dön')}">−1</button></span>
       </div>`).join('');
     const hire = s.units.map((u) => `
       <div class="unit-row" data-hire="${u.id}">
@@ -53,13 +53,13 @@ export class CastleWin extends Win {
         <div class="row"><span>${tt('Yeni kişi')}</span><span data-f="next"></span></div>
         <div class="row sub"><span data-f="reserve"></span></div>
         <div class="gbar" title="${tt('Çizgi: korunan rezerv, çubuğun sonu: yeni kişinin doğacağı yemek miktarı')}"><div class="fill"></div><span class="gbar-text" data-f="food-text"></span></div>
-        <div class="row center"><button class="btn" data-act="growth"></button></div>
+        <div class="row center"><button class="btn btn-go" data-act="growth"></button></div>
       </div>
       <div class="pane" data-pane="defense">
         <p class="muted-ink small">${tt('Kale saldırıya uğrayınca evdeki askerler böyle dizilir. Kapıdaki okçular surun arkasından %25 fazla hasar verir; savaşı kaybedersen kale düşer.')}</p>
         ${rows}
         ${s.units.some((u) => SHOOTERS.includes(u.id)) ? `<div class="row"><span>${s.units.some((u) => u.id === 'okcu') ? tt('Okçu hedefi') : tt('Mancınık hedefi')}</span><select data-d="priority">${priority}</select></div>` : ''}
-        <div class="row center win-foot-sticky"><button class="btn" data-act="save-defense">${tt('Kaydet')}</button></div>
+        <div class="row center win-foot-sticky"><button class="btn btn-go" data-act="save-defense">${tt('Kaydet')}</button></div>
       </div>`;
     bindRowSwap(this.body, 'data-d-row');
     this.body.addEventListener('click', (e) => void this.click(e));
