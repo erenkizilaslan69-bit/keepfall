@@ -14,9 +14,8 @@ export const BALANCE = `(sel) => { const box = [...document.querySelectorAll(sel
   const b = box.getBoundingClientRect(); const cs = getComputedStyle(box);
   const inner = { l: b.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), t: b.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop), r: b.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight), b: b.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom) };
   let l = 1e9, t = 1e9, r = -1e9, bt = -1e9;
-  // the content: every visible leaf (text, button, field, picture) in normal flow, clipped to the box's inside; the close × and other absolutely placed
-  // things (they sit on the frame by design) are left out
-  const walk = (n) => { for (const c of n.children) { const s = getComputedStyle(c); if (s.display === 'none' || s.visibility === 'hidden' || s.position === 'absolute' || s.position === 'fixed') continue; const cr = c.getBoundingClientRect(); if (cr.width < 1 || cr.height < 1) continue;
+  // the content: every visible leaf (text, button, field, picture), clipped to the box's inside; the close × (it sits on the frame by design) is left out
+  const walk = (n) => { for (const c of n.children) { const s = getComputedStyle(c); if (s.display === 'none' || s.visibility === 'hidden' || c.matches('.win-close, .guide-close, .kd-x, .decree-x, .btn-round[data-close]')) continue; const cr = c.getBoundingClientRect(); if (cr.width < 1 || cr.height < 1) continue;
     const leaf = !c.children.length || /^(BUTTON|INPUT|SELECT|IMG|CANVAS|P|LABEL|H[1-6]|SPAN|B|SMALL|TEXTAREA)$/.test(c.tagName);
     if (leaf) { l = Math.min(l, Math.max(cr.left, inner.l)); t = Math.min(t, Math.max(cr.top, inner.t)); r = Math.max(r, Math.min(cr.right, inner.r)); bt = Math.max(bt, Math.min(cr.bottom, inner.b)); } else walk(c); } };
   walk(box);

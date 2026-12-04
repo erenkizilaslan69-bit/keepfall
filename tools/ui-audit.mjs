@@ -125,13 +125,13 @@ const AUDIT_JS = `(opts) => {
       if (scrolls || wide) add('important', 'window-hscroll', w, 'scrollWidth ' + w.scrollWidth + ' > ' + w.clientWidth + (wide ? ' (' + wide.tagName.toLowerCase() + '.' + String(wide.className).slice(0, 24) + ' sticks out)' : ''));
     }
     if (r.left < -1 || r.right > iw + 1 || (r.top < -1 && !/lobby|end/.test(w.className)) || (r.bottom > ih + 1 && !/lobby|end/.test(w.className))) add('critical', 'window-outside', w, 'window sticks out of the screen');
-    // an unbalanced window: its content (every visible leaf in normal flow, clipped to the inside; the × on the frame left out) fills less than half of
+    // an unbalanced window: its content (every visible leaf, clipped to the inside; the close × on the frame left out) fills less than half of
     // the box, or the content's middle is clearly off the box's middle (crowded into a corner, the rest empty)
     if (!/lobby|end/.test(w.className) && r.width > 120 && r.height > 80) {
       const cs = getComputedStyle(w);
       const inn = { l: r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), t: r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop), r: r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight), b: r.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom) };
       let cl = 1e9, ct = 1e9, cr = -1e9, cb = -1e9;
-      const walk = (n) => { for (const c of n.children) { const st = getComputedStyle(c); if (st.display === 'none' || st.visibility === 'hidden' || st.position === 'absolute' || st.position === 'fixed') continue; const q = c.getBoundingClientRect(); if (q.width < 1 || q.height < 1) continue;
+      const walk = (n) => { for (const c of n.children) { const st = getComputedStyle(c); if (st.display === 'none' || st.visibility === 'hidden' || c.matches('.win-close, .guide-close, .kd-x, .decree-x, .btn-round[data-close]')) continue; const q = c.getBoundingClientRect(); if (q.width < 1 || q.height < 1) continue;
         if (!c.children.length || /^(BUTTON|INPUT|SELECT|IMG|CANVAS|P|LABEL|H[1-6]|SPAN|B|SMALL|TEXTAREA)$/.test(c.tagName)) { cl = Math.min(cl, Math.max(q.left, inn.l)); ct = Math.min(ct, Math.max(q.top, inn.t)); cr = Math.max(cr, Math.min(q.right, inn.r)); cb = Math.max(cb, Math.min(q.bottom, inn.b)); } else walk(c); } };
       walk(w);
       const iwid = inn.r - inn.l, ihei = inn.b - inn.t;

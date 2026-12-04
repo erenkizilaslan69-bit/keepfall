@@ -8,3 +8,5 @@
 .kf-dialog-text { margin: 0; line-height: 1.4; font-family: var(--font-text); color: var(--ink); text-wrap: pretty; }
 .kf-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(12px * var(--u, 1)); margin-top: calc(2px * var(--u, 1)); }
 .kf-dialog-buttons .btn { min-width: calc(120px * var(--u, 1)); }
+/* "Gizlilik" / "Oyun hakkında" (settings.ts showInfo): as tall as its text, not the settings window's minimum (a short text sat in a big empty box) */
+.guide.info-win .settings-body { min-height: 0; }
