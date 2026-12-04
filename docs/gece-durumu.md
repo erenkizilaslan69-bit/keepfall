@@ -1,3 +1,25 @@
+# Gece durumu: hata düzeltme turu (2026-12-04)
+
+Sıra: 1 (savaş) → 3 (kartlar) → 2 (FPS) → 4 (lobi) → 5 (demirci) → 6 (pencere ×) → 7 (testler, paket, rapor).
+
+## Bitenler
+- 3 Deste kartları: `37c0daf` (tuval 3B dönüşte ölçülüp her çevirişte uzuyordu; check-pixel-scale'e çizildi mi + çevir-geri denetimi).
+- 4 Lobi kayması: `a9e85fc` (mod açıklaması en uzununa göre sabit).
+- 1 Savaş: `06432c4` (hedefe dönme, uzak hedefe koşma + boş yer, bekleme pozu, kral en yakın saldırana döner, kamp tabelası grubun başında; `BattleIdleTests`, `BattleSim kayit`, `tools/battle-check.mjs`, rapor `docs/savas-denetimi.md`). Görüntüler: `art/shots/savas-once-sonra.png`, `kamp-tabela-once-sonra.png`.
+- 5 Demirci yazısı: `c4507e5` (`art/shots/demirci-kuyruk-once-sonra.png`).
+- 6 Pencere ×: `2400886` (`art/shots/pencere-demirci-once-sonra.png`).
+
+## Sıradaki
+- 2 FPS: `tools/perf-run.mjs`'e uzun kare (LoAF) kaynağı + 1% low + >25 ms sayısı eklendi (commit bekliyor). Önce ölçüm (GPU, 1920x1080, 10 dk), en büyük 3 neden, sonra ölçüm.
+- 7 testler, paket, rapor, devir notu 0A.
+
+## Sorunlar / notlar
+- Sunucu yalnız ×1/×5/×20 hız kabul eder.
+- Sunucu simülasyonunda boşta kalan birim YOK (`BattleIdleTests`). Hatalar istemcinin savaş oynatmasındaydı.
+- battle-check canlı bölümü yalnız kendi savaşlarımızı görüyor (izleyiciye geçince bot-bot savaşlarından az vuruş geliyor); asıl kapsam 26 senaryo.
+
+---
+
 # Gece durumu (2026-11-11, gözetimsiz oturum) — SABAH RAPORU
 
 ## Kısaca
