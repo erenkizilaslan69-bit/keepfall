@@ -204,6 +204,10 @@
     margin: 0; padding: calc(5px * var(--u, 1)) calc(10px * var(--u, 1)); text-align: center; line-height: 1.25; color: #f3e2b8;
     background: rgba(20, 10, 3, .3); border: calc(2px * var(--u, 1)) solid rgba(243, 226, 184, .25); border-radius: calc(8px * var(--u, 1));
   }
+  /* (the three descriptions share one cell: the box is the height of the longest, whichever is shown) */
+  .screen.lobby .lob-mode-desc { display: grid; }
+  .screen.lobby .lob-mode-desc > span { grid-area: 1 / 1; visibility: hidden; align-self: center; }
+  .screen.lobby .lob-mode-desc > span.on { visibility: visible; }
   html:where(:not(.kf-touch-ui)).kf-tiny-frames .screen.lobby .lob-tip {
     margin: 0; padding: calc(2px * var(--u, 1)) calc(10px * var(--u, 1)); line-height: 1.25; color: #3a2c1c; text-align: center; font-size: max(var(--fs-xs, 0px), .92em);
     border: calc(10px * var(--u, 1)) solid transparent; border-width: calc(10px * var(--u, 1)) calc(14px * var(--u, 1)) calc(14px * var(--u, 1));

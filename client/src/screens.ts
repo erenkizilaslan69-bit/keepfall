@@ -30,7 +30,7 @@ export function setSoloLobby(on: boolean): void { soloLobby = on; }
 import { crazyActive, crazyInviteLink, crazyVictory } from './crazy';
 import { skinSelect } from './ui/select';
 import { profileHtml } from './ui/profile-look';
-import { isModeId, modeDescription, modeMinutes, modeName, modePickerHtml, paintModePicker, saveMode, savedMode, type MatchModeId } from './ui/match-mode';
+import { MODE_IDS, isModeId, modeDescription, modeMinutes, modeName, modePickerHtml, paintModePicker, saveMode, savedMode, type MatchModeId } from './ui/match-mode';
 
 // Plain-HTML screens around the game: home, lobby and the end screen, in the same parchment-and-ribbon
 // look as the in-game UI (ui/ui.css).
@@ -272,7 +272,7 @@ export class LobbyScreen {
             <p class="muted small center" id="start-hint"></p>
           </div>
           <div class="lob-info" id="lob-info"${soloLobby ? '' : ' hidden'}>
-            <p class="lob-mode-desc" id="mode-desc"></p>
+            <div class="lob-mode-desc" id="mode-desc">${MODE_IDS.map((m) => `<span data-m="${m}">${esc(modeDescription(m))}</span>`).join('')}</div>
             <p class="lob-tip" aria-live="off"><b></b> <span></span></p>
           </div>
         </div>
@@ -284,7 +284,7 @@ export class LobbyScreen {
       if (picked && isModeId(picked) && this.me(this.room!)?.isHost) {
         saveMode(picked);
         paintModePicker(this.q('#modebox'), picked, true);
-        this.q('#mode-desc').textContent = modeDescription(picked);
+        showModeDesc(this.q('#mode-desc'), picked);
         this.show(await this.net.setMode(picked));
         return;
       }
@@ -551,7 +551,7 @@ export class LobbyScreen {
     if (!box.firstElementChild) box.innerHTML = modePickerHtml(mode, isHost);
     else paintModePicker(box, mode, isHost);
     this.q('#modefield').setAttribute('title', isHost ? '' : t('Maç süresini yalnız oda sahibi seçer.'));
-    this.q('#mode-desc').textContent = modeDescription(mode);
+    showModeDesc(this.q('#mode-desc'), mode);
     const start = this.q<HTMLButtonElement>('#start');
     start.classList.toggle('hidden', !isHost);
     this.q('#fill').classList.toggle('hidden', !isHost || soloLobby);
@@ -785,4 +785,12 @@ function chart(s: SummaryView): string {
       <text x="${w - pad}" y="14" text-anchor="end" class="food-label">${t('yemek (en çok {0})', fmt(maxFood))}</text>
       <text x="${w - pad}" y="${h - 6}" text-anchor="end" class="axis-label">${clock(maxT)}</text>
     </svg>`;
+}
+
+/**
+ * The lobby's mode description: all three are in the box, one on top of the other, only the chosen one shown; the box is as tall as the longest of
+ * them in this language and width, so choosing another mode moves nothing (Quick's one line and the others' two used to make the board grow and the page jump).
+ */
+function showModeDesc(box: HTMLElement, mode: string): void {
+  for (const s of box.querySelectorAll<HTMLElement>('[data-m]')) s.classList.toggle('on', s.dataset.m === mode);
 }
