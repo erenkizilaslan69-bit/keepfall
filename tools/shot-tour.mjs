@@ -14,9 +14,11 @@ export const BALANCE = `(sel) => { const box = [...document.querySelectorAll(sel
   const b = box.getBoundingClientRect(); const cs = getComputedStyle(box);
   const inner = { l: b.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), t: b.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop), r: b.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight), b: b.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom) };
   let l = 1e9, t = 1e9, r = -1e9, bt = -1e9;
-  const walk = (n) => { for (const c of n.children) { const s = getComputedStyle(c); if (s.display === 'none' || s.visibility === 'hidden') continue; const cr = c.getBoundingClientRect(); if (cr.width < 1 || cr.height < 1) continue;
-    const leaf = !c.children.length || /^(BUTTON|INPUT|SELECT|IMG|CANVAS|P|LABEL|H[1-6]|SPAN|B|SMALL)$/.test(c.tagName);
-    if (leaf) { l = Math.min(l, cr.left); t = Math.min(t, cr.top); r = Math.max(r, cr.right); bt = Math.max(bt, cr.bottom); } else walk(c); } };
+  // the content: every visible leaf (text, button, field, picture) in normal flow, clipped to the box's inside; the close × and other absolutely placed
+  // things (they sit on the frame by design) are left out
+  const walk = (n) => { for (const c of n.children) { const s = getComputedStyle(c); if (s.display === 'none' || s.visibility === 'hidden' || s.position === 'absolute' || s.position === 'fixed') continue; const cr = c.getBoundingClientRect(); if (cr.width < 1 || cr.height < 1) continue;
+    const leaf = !c.children.length || /^(BUTTON|INPUT|SELECT|IMG|CANVAS|P|LABEL|H[1-6]|SPAN|B|SMALL|TEXTAREA)$/.test(c.tagName);
+    if (leaf) { l = Math.min(l, Math.max(cr.left, inner.l)); t = Math.min(t, Math.max(cr.top, inner.t)); r = Math.max(r, Math.min(cr.right, inner.r)); bt = Math.max(bt, Math.min(cr.bottom, inner.b)); } else walk(c); } };
   walk(box);
   const iw = inner.r - inner.l, ih = inner.b - inner.t;
   return { box: [Math.round(b.width), Math.round(b.height)], fill: +(((r - l) * (bt - t)) / (iw * ih)).toFixed(2), dx: Math.round((l + r) / 2 - (inner.l + inner.r) / 2), dy: Math.round((t + bt) / 2 - (inner.t + inner.b) / 2),
@@ -44,7 +46,7 @@ try {
   await b.js(`document.querySelector('.kingdom-fab')?.click(); document.querySelector('[data-settings]')?.click(); 1`); await shot('settings', '.settings-overlay .guide');
   await b.js(`document.querySelector('[data-act="about"]')?.click(); 1`); await shot('about', '.info-overlay .guide');
   await b.js(`document.querySelector('.info-overlay [data-act="close-info"]')?.click(); 1`); await sleep(300);
-  await b.js(`document.querySelector('.settings-overlay [data-act="leave"]')?.click(); 1`); await shot('leave', '.settings-overlay .guide');
+  await b.js(`document.querySelector('.settings-overlay [data-act="leave"]')?.click(); 1`); await shot('leave', '.settings-overlay .guide, .kf-dialog');
   await b.js(`document.querySelector('.settings-overlay [data-act="no"]')?.click(); 1`); await sleep(300);
   await b.js(`document.querySelector('[data-guide]')?.click(); 1`); await shot('guide', '.guide-overlay .guide');
 } finally { b.close(); }

@@ -68,6 +68,7 @@ import { questTracker } from './ui/quests';
 import { recordMatch, recordMeta, type ProgressDelta } from './progress/catalog';
 import type { BattleStartedView, ProgressResult, BotLevel, CastleView, ChallengeList, ChallengeResult, MapLayoutView, MapStateView, RoomView, SpectatorStateView, SummaryView } from './types';
 import { currentRoute, embedded, setRoute } from './env';
+import { showDialog } from './ui/dialog';
 
 // Routes: "/" is the home screen, "/oda/ABCD" is a room. Inside a room the screen follows the
 // room's phase: lobby → game (preparation and war) → end screen.
@@ -803,12 +804,12 @@ tabs?.addEventListener('message', (e) => {
 async function stepAside(): Promise<void> {
   await net.retire();
   document.getElementById('banner')?.remove();
-  const box = document.createElement('div');
-  box.className = 'guide-overlay';
+  const box = showDialog({
+    title: t('Başka bir sekmede açık'), ribbon: 'blue',
+    text: t('Keepfall bu tarayıcıda başka bir sekmede açıldı ve koltuğunu o aldı. Burada oynamaya devam etmek için sayfayı yenile.'),
+    buttons: [{ act: 'reload', label: t('Sayfayı yenile'), role: 'go' }],
+  }, (act) => { if (act === 'reload') location.reload(); });
   box.style.zIndex = '90000';
-  box.innerHTML = `<div class="guide paper" role="alertdialog"><div class="ribbon ribbon-blue guide-title">${t('Başka bir sekmede açık')}</div><div class="guide-body"><p>${t('Keepfall bu tarayıcıda başka bir sekmede açıldı ve koltuğunu o aldı. Burada oynamaya devam etmek için sayfayı yenile.')}</p><section class="set-links"><button class="btn btn-go" data-act="reload">${t('Sayfayı yenile')}</button></section></div></div>`;
-  box.querySelector('[data-act="reload"]')!.addEventListener('click', () => location.reload());
-  document.body.appendChild(box);
 }
 /** Before taking a seat back: if another tab of ours holds it, ask it to let go (it answers within a moment) and wait for the line to drop. */
 async function claimSeat(code: string): Promise<void> {

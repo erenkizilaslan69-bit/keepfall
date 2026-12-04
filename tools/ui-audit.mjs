@@ -1,7 +1,7 @@
 // Automatic interface audit on phones, tablets and desktop. Drives the game into every screen it can (dev/test hooks only: window.keepfallNet / keepfallUi / keepfallScene, which exist in the
 // Vite dev build and NOT in a production build), taps every visible clickable thing, takes a picture of everything that opens, and measures:
 //   outside the viewport / safe area, covered by something else, clipped text, text under 12 px, touch targets under 44 px, sideways scroll in windows, missing close button,
-//   too many / overlapping notes, console errors, failed requests, taps that change nothing, canvas not filling the screen.
+//   too many / overlapping notes, unbalanced windows (content under 55 % of the box or its middle over 15 % off), console errors, failed requests, taps that change nothing, canvas not filling the screen.
 // Output: docs/ui-audit.md, art/shots/ui-audit/** (pictures, never committed) and contact sheets (art/shots/ui-audit/sheets/*.png).
 //
 // Needs: the dev server (ASPNETCORE_ENVIRONMENT=Development dotnet run ... --urls http://localhost:5081) and Vite (cd client && KEEPFALL_SERVER=http://localhost:5081 npx vite --port 5174), and Playwright
@@ -113,7 +113,7 @@ const AUDIT_JS = `(opts) => {
     }
   }
   // windows
-  const WINS = '.win, .kingdom-panel, .scroll-pop, .decree, .settings, .guide, .tut-card, .modal-shade > *, .spec-wait .paper, .screen.end, .screen.lobby';
+  const WINS = '.win, .kingdom-panel, .scroll-pop, .decree, .settings, .guide, .tut-card, .modal-shade > *, .spec-wait .paper, .screen.end, .screen.lobby, .kf-dialog, .bot-end .paper, .kf-lowfps';
   for (const w of document.querySelectorAll(WINS)) {
     if (!visible(w)) continue;
     const r = w.getBoundingClientRect();
@@ -125,6 +125,21 @@ const AUDIT_JS = `(opts) => {
       if (scrolls || wide) add('important', 'window-hscroll', w, 'scrollWidth ' + w.scrollWidth + ' > ' + w.clientWidth + (wide ? ' (' + wide.tagName.toLowerCase() + '.' + String(wide.className).slice(0, 24) + ' sticks out)' : ''));
     }
     if (r.left < -1 || r.right > iw + 1 || (r.top < -1 && !/lobby|end/.test(w.className)) || (r.bottom > ih + 1 && !/lobby|end/.test(w.className))) add('critical', 'window-outside', w, 'window sticks out of the screen');
+    // an unbalanced window: its content (every visible leaf in normal flow, clipped to the inside; the × on the frame left out) fills less than half of
+    // the box, or the content's middle is clearly off the box's middle (crowded into a corner, the rest empty)
+    if (!/lobby|end/.test(w.className) && r.width > 120 && r.height > 80) {
+      const cs = getComputedStyle(w);
+      const inn = { l: r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), t: r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop), r: r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight), b: r.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom) };
+      let cl = 1e9, ct = 1e9, cr = -1e9, cb = -1e9;
+      const walk = (n) => { for (const c of n.children) { const st = getComputedStyle(c); if (st.display === 'none' || st.visibility === 'hidden' || st.position === 'absolute' || st.position === 'fixed') continue; const q = c.getBoundingClientRect(); if (q.width < 1 || q.height < 1) continue;
+        if (!c.children.length || /^(BUTTON|INPUT|SELECT|IMG|CANVAS|P|LABEL|H[1-6]|SPAN|B|SMALL|TEXTAREA)$/.test(c.tagName)) { cl = Math.min(cl, Math.max(q.left, inn.l)); ct = Math.min(ct, Math.max(q.top, inn.t)); cr = Math.max(cr, Math.min(q.right, inn.r)); cb = Math.max(cb, Math.min(q.bottom, inn.b)); } else walk(c); } };
+      walk(w);
+      const iwid = inn.r - inn.l, ihei = inn.b - inn.t;
+      if (cr > cl && cb > ct && iwid > 0 && ihei > 0) {
+        const fill = ((cr - cl) * (cb - ct)) / (iwid * ihei), dx = (cl + cr) / 2 - (inn.l + inn.r) / 2, dy = (ct + cb) / 2 - (inn.t + inn.b) / 2;
+        if (fill < 0.55 || Math.abs(dx) > iwid * 0.15 || Math.abs(dy) > ihei * 0.15) add('important', 'unbalanced-window', w, 'content fills ' + Math.round(fill * 100) + '% of the box, its middle ' + Math.round(dx) + ',' + Math.round(dy) + ' px off');
+      }
+    }
     if (/^(win |win$)|kingdom-panel|scroll-pop|decree|settings|guide|modal/.test(w.className + ' ')) {
       const closers = [...document.querySelectorAll('.win-close, [data-close], .kd-x, .decree-x, [data-act=close], [data-a=close], .guide-close')].filter((c) => visible(c));
       const ok = closers.some((c) => { const b = c.getBoundingClientRect(); return b.left >= -1 && b.right <= iw + 1 && b.top >= -1 && b.bottom <= ih + 1; });
@@ -263,6 +278,12 @@ async function run(device, lang) {
       const decreeAgain = await page.evaluate("!!document.getElementById('kingdom-decree')");
       if (decreeAgain) { results.issues.push({ sev: 'important', type: 'decree-stays', el: '#kingdom-decree', note: 'the decree did not close with its button', rect: null, state: 'decree', shot: null }); await page.evaluate("document.getElementById('kingdom-decree')?.remove()"); }
       await audit('prep-hud');
+      // the in-match settings and the "leave the match?" confirmation (a dialog sized by its content)
+      await page.evaluate("document.querySelector('[data-settings]')?.click()"); await sleep(700);
+      await audit('settings-in-match');
+      await page.evaluate("document.querySelector('.settings-overlay [data-act=\"leave\"]')?.click()"); await sleep(700);
+      await audit('leave-confirm');
+      await page.evaluate("document.querySelector('.settings-overlay [data-act=\"no\"]')?.click(); document.querySelectorAll('.settings-overlay').forEach((e) => e.remove())"); await sleep(400);
       const sel = async (t) => { await closeAll(); await page.evaluate(`keepfallScene.select(${JSON.stringify(t)})`); await sleep(800); };
       for (const type of ['farm', 'lumberCamp', 'mine', 'forge']) {
         await sel({ kind: 'building', type });

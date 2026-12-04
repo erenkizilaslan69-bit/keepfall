@@ -9,6 +9,7 @@ import { esc } from '../format';
 import { closeOpenSelect, skinSelect } from './select';
 import { setShowQuests, showsQuests } from './quests';
 import { langLabel, langSelectHtml, langTitle, toggleLangMenu } from './lang-menu';
+import { showDialog } from './dialog';
 
 // The settings window (gear button, in the menus and in the game), in five sections with tabs: Sound (master / music / effects, mute), Display (quality,
 // full screen, interface scale, effects, FPS), Language (the 15), Game (tips, envoy messages, rules, the tutorial) and Controls (the keys). Below them: about, privacy, leave.
@@ -46,26 +47,14 @@ export function setLeaveAction(action: (() => void) | null): void {
 /** Asks before leaving a running match (the castle stays behind undefended). */
 export function confirmLeave(): void {
   if (document.querySelector('.settings-overlay')) return;
-  const box = document.createElement('div');
-  box.className = 'guide-overlay settings-overlay';
-  box.innerHTML = `
-    <div class="guide settings paper" role="alertdialog" aria-label="${t('Maçtan ayrıl')}">
-      <div class="ribbon ribbon-red guide-title">${t('Maçtan ayrılıyorsun')}</div>
-      <div class="guide-body settings-body">
-        <p>${t('Maçtan ayrılırsan kalen savunmasız kalır. Aynı oda koduyla istediğin zaman geri dönebilirsin.')}</p>
-        <section class="set-links">
-          <button class="btn btn-exit" data-act="yes">${t('Ayrıl')}</button>
-          <button class="btn" data-act="no">${t('Vazgeç')}</button>
-        </section>
-      </div>
-    </div>`;
-  box.addEventListener('click', (e) => {
-    const t = e.target as HTMLElement;
-    const act = t.closest<HTMLElement>('[data-act]')?.dataset.act;
+  showDialog({
+    title: t('Maçtan ayrılıyorsun'), ribbon: 'red', overlayClass: 'settings-overlay',
+    text: t('Maçtan ayrılırsan kalen savunmasız kalır. Aynı oda koduyla istediğin zaman geri dönebilirsin.'),
+    buttons: [{ act: 'no', label: t('Vazgeç') }, { act: 'yes', label: t('Ayrıl'), role: 'exit' }],
+  }, (act, box) => {
     if (act === 'yes') { box.remove(); leaveAction?.(); }
-    else if (act === 'no' || t === box) box.remove();
+    else box.remove();
   });
-  document.body.appendChild(box);
 }
 
 /** "Gizlilik" and "Oyun hakkında" open in a window of their own (over the settings), not as a long text under their tabs. Esc / the cross / a click outside close only this window. */

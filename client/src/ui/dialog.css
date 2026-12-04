@@ -1,0 +1,10 @@
+/* The confirm / warning dialog (ui/dialog.ts): sized by its content, centred on the screen, everything in it centred, buttons in a row at the bottom. */
+.kf-dialog {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(14px * var(--u, 1));
+  width: max-content; min-width: min(calc(320px * var(--u, 1)), 92vw); max-width: min(calc(520px * var(--u, 1)), 92vw);
+  padding: calc(6px * var(--u, 1)) calc(20px * var(--u, 1)) calc(14px * var(--u, 1)); text-align: center;
+}
+.kf-dialog-title { align-self: center; margin-top: calc(-30px * var(--u, 1)); max-width: 100%; }
+.kf-dialog-text { margin: 0; line-height: 1.4; font-family: var(--font-text); color: var(--ink); text-wrap: pretty; }
+.kf-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(12px * var(--u, 1)); margin-top: calc(2px * var(--u, 1)); }
+.kf-dialog-buttons .btn { min-width: calc(120px * var(--u, 1)); }
