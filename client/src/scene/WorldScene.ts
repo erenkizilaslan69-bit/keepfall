@@ -74,6 +74,9 @@ interface BuildingSlot {
 }
 
 
+/** When the other colours' sheets (for watching after a fall) start loading in the background, after the map opened (ms). */
+const SPECTATOR_WARM_MS = 20_000;
+
 /**
  * The shared map with our own corner in full detail: everything here is cosmetic, driven by the
  * latest state from the server. Our region keeps the old castle scene's coordinates (see world.ts);
@@ -221,7 +224,8 @@ export class WorldScene extends Phaser.Scene {
     this.pendingBattles = [];
     this.setupCamera();
     this.ready = true;
-    this.onReady?.(); // the clouds part and the camera is already on our castle
+    this.time.delayedCall(SPECTATOR_WARM_MS, () => this.loadSpectatorSheets(true));
+    this.warmFarView(() => this.onReady?.()); // the clouds part and the camera is already on our castle
     if (this.state) this.apply(this.state);
     if (this.map) this.setMap(this.map);
     if (this.pendingSpectator) this.setSpectator(this.pendingSpectator);
@@ -409,18 +413,29 @@ export class WorldScene extends Phaser.Scene {
   /** The room's speed now (×1 normally; the director's camera moves with it). */
   get speedNow(): number { return this.state?.speed ?? 1; }
 
+  /**
+   * The other colours' sheets a spectator needs. <paramref name="background"/>: fetched early in the match, one file at a time, so a player who falls does not
+   * wait for them (and each file's upload lands in a frame of its own instead of a ~100 ms frame when they fell); a fall during that load speeds it up.
+   */
+  private loadSpectatorSheets(background: boolean): void {
+    if (this.spectatorAssets === 'loading') { if (!background) this.load.maxParallelDownloads = 6; return; }
+    if (this.spectatorAssets !== 'none' || !this.sys?.isActive()) return;
+    this.spectatorAssets = 'loading';
+    const parallel = this.load.maxParallelDownloads;
+    if (background) this.load.maxParallelDownloads = 1;
+    loadSpectatorAssets(this, this.otherColors, () => {
+      this.load.maxParallelDownloads = parallel;
+      this.spectatorAssets = 'ready';
+      if (this.pendingSpectator) this.setSpectator(this.pendingSpectator);
+    });
+  }
+
   setSpectator(frame: SpectatorStateView): void {
     if (!this.ready) { this.pendingSpectator = frame; return; }
     // The other colours sheets are loaded the first time (a moment); the newest picture waits for them.
     if (this.spectatorAssets !== 'ready') {
       this.pendingSpectator = frame;
-      if (this.spectatorAssets === 'none') {
-        this.spectatorAssets = 'loading';
-        loadSpectatorAssets(this, this.otherColors, () => {
-          this.spectatorAssets = 'ready';
-          if (this.pendingSpectator) this.setSpectator(this.pendingSpectator);
-        });
-      }
+      this.loadSpectatorSheets(false);
       return;
     }
     this.pendingSpectator = null;
@@ -803,6 +818,17 @@ export class WorldScene extends Phaser.Scene {
   // ---- camera ------------------------------------------------------------------------------
 
   /** Drag (or WASD / arrows) to look around, wheel to zoom; starts on our own castle. */
+  /**
+   * One frame of the whole map, zoomed all the way out, drawn while the clouds still cover it: whatever is first drawn then (the far decorations, the
+   * other corners, the batches grown to their size) costs that frame instead of the player's first zoom out (a ~20 ms frame the first time, 6 after).
+   */
+  private warmFarView(then: () => void): void {
+    const cam = this.cameras.main, zoom = cam.zoom, x = cam.scrollX, y = cam.scrollY;
+    const topLeft = toWorld({ x: 0, y: 0 }), half = (this.layout.size * TILE) / 2;
+    cam.setZoom(this.minZoom()).centerOn(topLeft.x + half, topLeft.y + half);
+    this.events.once(Phaser.Scenes.Events.RENDER, () => { cam.setZoom(zoom).setScroll(x, y); then(); });
+  }
+
   private setupCamera(): void {
     const cam = this.cameras.main;
     const topLeft = toWorld({ x: 0, y: 0 });
