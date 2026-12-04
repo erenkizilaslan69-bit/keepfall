@@ -65,8 +65,9 @@ function hookTouch(scene: Phaser.Scene): void {
 }
 
 export function startDiagnostics(src: DiagSource): void {
-  // The on-screen panel is a development aid: not reachable in the CrazyGames build (the 30-second log to the server stays).
-  const debug = import.meta.env.VITE_PLATFORM !== 'crazygames' && new URLSearchParams(location.search).get('debug') === '1';
+  // The on-screen panel is a development aid: not reachable in the CrazyGames build, nor in a build made with VITE_DEBUG_PANEL=off (a test server
+  // shared with friends over a tunnel); the 30-second log to the server stays.
+  const debug = import.meta.env.VITE_PLATFORM !== 'crazygames' && import.meta.env.VITE_DEBUG_PANEL !== 'off' && new URLSearchParams(location.search).get('debug') === '1';
   let panel: HTMLPreElement | null = null;
   if (debug) {
     // Bottom left beside the FPS counter (never over the resource strip): a small chip that opens and closes the numbers (closed at first).
