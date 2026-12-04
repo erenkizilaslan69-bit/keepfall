@@ -7,6 +7,8 @@ Kural kaynağı yine `CLAUDE.md`; ayrıntılı teknik plan `docs/sonraki-plan.md
 
 ## 0A. EN GÜNCEL DURUM (2026-11-07 → 11-10)
 
+**Hata düzeltme turu (2026-12-04, dev; rapor `docs/hata-turu-raporu.md`):** savaş oynatması (hedefe dönme, uzak hedefe koşma, kral yönü, kamp tabelası; `tools/battle-check.mjs` hepsi 0), FPS (açık pencere her karede sayfayı ölçtürüyordu; ilk uzaklaştırma perde arkasında ısıtılır; izleyici dosyaları arka planda; 200 sn adil karşılaştırmada >25 ms kare 51 → 28; denetimler `window-frame-check`, `first-open-check` (GPU=1), `perf-run INTERACT=1 PLAYPROF=1`), deste kartı görselleri (`check-pixel-scale`), lobi mod açıklaması sabit yükseklik, demirci kuyruğunda saniye yazısı yok, pencere ×'i zamanlayıcıya binmiyor. Testler: dotnet 462/462, duman geçti, host-check 48/48, steam-check 21/21, lang-audit lobi 15 dilde temiz. Bilinen: orman penceresinin ilk açılışında ~35 ms'lik tek kare (tarayıcının ilk çizimi). `dev`'de `npm run build` çalıştırma (`client/dist` Production'ın); tsc --noEmit ya da geçici outDir.
+
 **Hedef:** ücretsiz **Steam demosu**, sonra tam sürüm. Plan ve aşama durumu: `docs/steam-plani.md` (A–F). Karar yetkisi Claude'da ("patron sensin, takılırsan sor"); Eren'e yalnız hesap, para, yayın ve geri dönüşsüz kararlar sorulur. Dal: `dev` (hepsi push'lu, son commit `fe869e9` + bu not). `main` ve Render hâlâ donuk, deploy yok.
 
 **Bitenler (hepsi dev'de):**

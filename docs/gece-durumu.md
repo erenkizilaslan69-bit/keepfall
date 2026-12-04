@@ -11,9 +11,10 @@ Sıra: 1 (savaş) → 3 (kartlar) → 2 (FPS) → 4 (lobi) → 5 (demirci) → 6
 
 - 2 FPS: araç `ad877a6`; neden 1 `2b60561` (açık pencere her karede sayfayı ölçtürüyordu, `tools/window-frame-check.mjs`); neden 2+3 `2289430` (ilk uzaklaştırma: harita perde arkasında bir kare en uzaktan çizilir; elenince izleyici dosyaları: maçın 20. sn'sinden arka planda tek tek; `tools/first-open-check.mjs`, GPU=1). 10 dk etkileşimli (GPU, 1920x1080): önce >25 ms 94 kare, 1% low 63,9; sonra 32 kare, 1% low 52,1 (ama makine o arada yavaşladı: eski kod da medyan 6,3 ms'ye çıktı). Arka arkaya 200 sn adil karşılaştırma: >25 ms 51 → 28, 1% low 35,8 → 36,3 (1% low'u maç başı sahne kurulumu belirliyor, bulut perdesi arkasında). Bilinen: orman penceresinin ilk açılışında ~35 ms'lik tek kare (kod yok, tarayıcının ilk çizimi; ikinci açılış 7 ms). CSS resimlerini önceden çözmek denendi, fark yapmadı, kaldırıldı.
 
+- 7 Testler, paket, rapor: hepsi geçti (dotnet 462/462, duman, battle-check, FPS denetimleri, check-pixel-scale, lang-audit lobi 15 dilde 0, paket 457 MB, host-check 48/48, steam-check 21/21). Rapor `docs/hata-turu-raporu.md`, devir notu 0A güncel.
+
 ## Sıradaki
-- 7 testler, paket, rapor, devir notu 0A (sürüyor).
-- 7 testler, paket, rapor, devir notu 0A.
+- Tur BİTTİ. Test sunucuları kapalı.
 
 ## Sorunlar / notlar
 - Sunucu yalnız ×1/×5/×20 hız kabul eder.
