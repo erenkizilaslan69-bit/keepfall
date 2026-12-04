@@ -4,17 +4,17 @@
 
 | Birim | Çizilen vuruş | Boşta (>6 sn) | Sırtı dönük | Menzil dışı | Ölü hedefe | Çizilmeyen vuruş |
 |---|---|---|---|---|---|---|
-| kalkanli | 878 | 0 | 0 | 0 | 0 | 0 |
-| kilicli | 780 | 0 | 0 | 0 | 0 | 0 |
-| mancinik | 396 | 0 | 0 | 0 | 0 | 0 |
-| mizrakci | 333 | 0 | 0 | 0 | 0 | 0 |
-| okcu | 1440 | 0 | 0 | 0 | 0 | 0 |
-| suvari | 717 | 0 | 0 | 0 | 0 | 0 |
+| kalkanli | 1016 | 0 | 0 | 0 | 0 | 0 |
+| kilicli | 777 | 0 | 0 | 0 | 0 | 0 |
+| mancinik | 394 | 0 | 0 | 0 | 0 | 0 |
+| mizrakci | 375 | 0 | 0 | 0 | 0 | 0 |
+| okcu | 1632 | 0 | 0 | 0 | 0 | 0 |
+| suvari | 747 | 0 | 0 | 0 | 0 | 0 |
 
 
-Üst üste binen birim yerleri: 0 (357511 çift örneği)
+Üst üste binen birim yerleri: 0 (339537 çift örneği)
 
-Kral sırtı dönük: 3 / 2571 örnek
+Kral sırtı dönük: 0 / 2556 örnek
 
 Sayfa hataları: 0
 
