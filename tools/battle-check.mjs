@@ -1,5 +1,7 @@
 // Battle check: are the battles drawn without faults? Every fighter fights while it may, faces whom it hits, hits from within reach, never hits the dead,
-// fighters do not stand on top of each other, and the lord swings at the attackers, not with his back to them.
+// fighters do not stand on top of each other, and the lord swings at the attackers, not with his back to them. A siege is fought at the gate in the
+// wall ("kapı bölgesi": the line-up in front of that gate, nobody far from it), and no attacker (in the replay, or its marching column) is inside the
+// yard of a castle that has not fallen before the battle is over.
 //
 //   1. Scenarios: battles simulated by the game's own simulator (`BattleSim kayit`: every unit type defending a gate, attacking a gate and on the road,
 //      a three-sided siege, a castle that falls empty, one whose defenders lose, Kalkanlı 4 + Süvari 3 at home, horsemen in the back row) are replayed
@@ -26,6 +28,8 @@ const BASE = (process.env.URL ?? 'http://localhost:5176').replace(/\/$/, '');
 const IDLE_LIMIT = 6; // simulation seconds a fighter that may strike goes without a drawn blow
 const REACH = 2.7; // tiles: a melee blow from further off is "out of reach" (the client's reach is 2.6, the lines meet 1.2 apart; further foes are run up to)
 const OVERLAP = 0.2; // tiles: two living fighters closer than this stand on each other
+const GATE_ZONE = 9; // tiles: every fighter of a siege that stands (not walking) is this close to the gate in the wall; its line-up's middle within 2.5
+const IN_YARD = 0.15; // tiles: an attacker further than this inside the wall's line (in a yard's rectangle) is in the yard
 
 // ---- the scenarios, from the simulator
 const dir = mkdtempSync(join(tmpdir(), 'kf-battles-'));
@@ -43,7 +47,7 @@ const errors = [];
 const totals = {}; // unit → counters
 const T = (u) => (totals[u] ??= { blows: 0, idle: 0, back: 0, reach: 0, dead: 0, missing: 0 });
 const found = [];
-let overlaps = 0, lordBack = 0, lordSamples = 0, overlapSamples = 0;
+let overlaps = 0, lordBack = 0, lordSamples = 0, overlapSamples = 0, offGate = 0, gateSamples = 0, inYard = 0, yardSamples = 0;
 
 try {
   await b.goto(BASE + '/'); await b.waitFor(`!!document.querySelector('#play') && !document.getElementById('kf-splash')`, 60);
@@ -55,13 +59,30 @@ try {
   await b.js(`keepfallNet.setSpeed(${SPEED}); 1`); await sleep(1500);
 
   // a sampler in the page: fighters on each other, the lord's facing (every 150 ms)
-  await b.js(`(() => { const s = keepfallScene; window.__bc = { lordWrong: {}, pairs: {}, overlaps: new Set(), overlapSamples: 0, lordBack: 0, lordSamples: 0 };
+  await b.js(`(() => { const s = keepfallScene; window.__bc = { lordWrong: {}, pairs: {}, overlaps: new Set(), overlapSamples: 0, lordBack: 0, lordSamples: 0, offGate: 0, gateSamples: 0, inYard: 0, yardSamples: 0, notes: [] };
     const tile = (() => { const o = s.battles.tilePx?.() ?? 64; return o; })();
     window.__bcTimer = setInterval(() => { const st = window.__bc;
       const fs = (s.battles.debugFighters?.() ?? []).filter((f) => !f.dead && !f.tweening);
       for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) { const p = fs[i], q = fs[j];
         if (p.battle !== q.battle) continue; st.overlapSamples++;
         if (Math.hypot(p.x - q.x, p.y - q.y) < ${OVERLAP} * tile) { st.overlaps.add(p.battle + ':' + Math.round(p.x / 4) + ',' + Math.round(p.y / 4)); const k = [p.unit, q.unit].sort().join('+') + (p.side === q.side ? ' aynı taraf' : ' karşı taraf'); st.pairs[k] = (st.pairs[k] ?? 0) + 1; } }
+      // the siege at the gate in the wall; no attacker in the yard of a castle that stands
+      const walls = s.debugWalls?.() ?? [];
+      const note = (m) => { if (st.notes.length < 30 && !st.notes.includes(m)) st.notes.push(m); };
+      const yard = (w, p) => p.x > w.inside.left && p.x < w.inside.right && p.y > w.inside.top && p.y < w.inside.bottom && (p.x - w.gate.x) * w.gate.inward > ${IN_YARD} * tile;
+      const settled = new Set(fs.map((f) => Math.round(f.x) + ',' + Math.round(f.y)));
+      for (const g of s.battles.debugSieges?.() ?? []) {
+        const w = walls.find((x) => x.seat === g.seat); st.gateSamples++;
+        if (!w || !g.gate || Math.hypot(g.gate.x - w.gate.x, g.gate.y - w.gate.y) > 1) { st.offGate++; note('kuşatma surdaki kapıda değil (' + g.id + ')'); continue; }
+        if (Math.hypot(g.centre.x - g.gate.x, g.centre.y - g.gate.y) > 2.5 * tile) { st.offGate++; note('kuşatmanın ortası kapıdan uzak (' + g.id + ')'); }
+        const far = [...g.attackers, ...g.defenders].filter((p) => settled.has(Math.round(p.x) + ',' + Math.round(p.y)) && Math.hypot(p.x - g.gate.x, p.y - g.gate.y) > ${GATE_ZONE} * tile);
+        if (far.length) { st.offGate++; note('kuşatmada kapıdan ${GATE_ZONE} karodan uzakta duran ' + far.length + ' asker (' + g.id + ')'); }
+        if (!w.fallen) { st.yardSamples++; const n = g.attackers.filter((p) => yard(w, p)).length; if (n) { st.inYard++; note('saldıran savaş bitmeden avluda: ' + n + ' asker (' + g.id + ') ' + g.attackers.filter((p) => yard(w, p)).map((p) => Math.round(p.x) + ',' + Math.round(p.y)).join(' ') + ' kapı ' + Math.round(w.gate.x) + ',' + Math.round(w.gate.y)); } }
+      }
+      for (const a of s.movers.debugArmySoldiers?.() ?? []) for (const w of walls) {
+        if (w.fallen || w.color === a.color) continue; st.yardSamples++;
+        if (yard(w, a)) { st.inYard++; note('yürüyen ordu (' + a.key + ') ' + w.seat + '. kalenin avlusunda: asker ' + Math.round(a.x) + ',' + Math.round(a.y) + ' lider ' + Math.round(a.leader?.x) + ',' + Math.round(a.leader?.y) + ' yön ' + a.heading?.x?.toFixed(2) + ',' + a.heading?.y?.toFixed(2) + ' kapı ' + Math.round(w.gate.x) + ',' + Math.round(w.gate.y)); }
+      }
       for (const lord of [s.lord, ...[...s.regions.values()].map((r) => r.lord)]) { const f = lord?.debugFacing?.(); if (!f?.fighting || !f.foe) continue;
         st.lordSamples++; const wrong = Math.abs(f.foe.x - f.x) > 12 && f.flipX !== (f.foe.x < f.x); const k = lord === s.lord ? 'own' : String(f.x); st.lordWrong[k] = wrong ? (st.lordWrong[k] ?? 0) + 1 : 0; if (st.lordWrong[k] === 3) st.lordBack++; } }, 150); return 1; })()`);
 
@@ -85,7 +106,7 @@ try {
       const { now, speed } = s.gameNow(); const v = { id, kind: ${JSON.stringify(sc.kind)}, at: ${JSON.stringify(at)}, facing: ${JSON.stringify(facing)}, startedAt: now,
         playback: ${sc.playback}, tickSeconds: ${sc.tickSeconds}, ticks: ${sc.ticks}, fightSeconds: ${sc.fightSeconds}, sides: ${JSON.stringify(sides)},
         hits: ${JSON.stringify(sc.hits)}, deaths: ${JSON.stringify(sc.deaths)}, advances: ${JSON.stringify(sc.advances)}, heals: ${JSON.stringify(sc.heals)}, winner: ${JSON.stringify(sc.winner)} };
-      const p = (await import('/src/scene/world.ts')).toWorld(v.at); s.cameras.main.centerOn(p.x, p.y);
+      const p = (await import('/src/scene/world.ts')).toWorld(s.battles.drawnAt?.(v) ?? v.at); s.cameras.main.centerOn(p.x, p.y);
       window.__bcRun = { id, speed, t0: performance.now() }; s.playBattle(v);
       return JSON.stringify(window.__bcRun); })()`).then(JSON.parse);
     // the picture in the thick of it (a little under half way), then to the end
@@ -110,15 +131,17 @@ try {
     for (const x of liveStrikes) { const c = T(x.unit); c.blows++; checkBlow(x, 'canlı', c); }
     console.log(`live: ${liveStrikes.length} blows in ${new Set(liveStrikes.map((x) => x.battle)).size} battles`);
   }
-  const st = await b.js(`JSON.stringify({ pairs: window.__bc.pairs, overlaps: window.__bc.overlaps.size, overlapSamples: window.__bc.overlapSamples, lordBack: window.__bc.lordBack, lordSamples: window.__bc.lordSamples })`).then(JSON.parse);
-  console.log('overlap pairs', JSON.stringify(st.pairs)); overlaps = st.overlaps; overlapSamples = st.overlapSamples; lordBack = st.lordBack; lordSamples = st.lordSamples;
+  const st = await b.js(`JSON.stringify({ pairs: window.__bc.pairs, overlaps: window.__bc.overlaps.size, overlapSamples: window.__bc.overlapSamples, lordBack: window.__bc.lordBack, lordSamples: window.__bc.lordSamples,
+    offGate: window.__bc.offGate, gateSamples: window.__bc.gateSamples, inYard: window.__bc.inYard, yardSamples: window.__bc.yardSamples, notes: window.__bc.notes, where: [...window.__bc.overlaps].slice(0, 12) })`).then(JSON.parse);
+  console.log('overlap pairs', JSON.stringify(st.pairs), st.where.length ? 'at ' + st.where.join(' ') : ''); overlaps = st.overlaps; overlapSamples = st.overlapSamples; lordBack = st.lordBack; lordSamples = st.lordSamples;
+  offGate = st.offGate; gateSamples = st.gateSamples; inYard = st.inYard; yardSamples = st.yardSamples; found.push(...st.notes);
   const ex = b.events.filter((e) => e.method === 'Runtime.exceptionThrown').map((e) => e.params.exceptionDetails.exception?.description?.split('\n')[0]);
   errors.push(...ex);
 } finally { b.close(); }
 
 function checkBlow(x, where, c) {
   if (x.bx !== null && Math.abs(x.bx - x.ax) > 3 && x.faceLeft !== (x.bx < x.ax)) { c.back++; found.push(`${where}: ${x.unit} hedefine sırtı dönük vurdu`); }
-  if (!x.ranged && x.dist !== null && x.dist > REACH) { c.reach++; found.push(`${where}: ${x.unit} ${x.dist.toFixed(2)} karo öteden vurdu`); }
+  if (!x.ranged && x.dist !== null && x.dist > REACH) { c.reach++; found.push(`${where}: ${x.unit} ${x.dist.toFixed(2)} karo öteden vurdu${where === 'canlı' || SPEED > 1 ? ` (${x.battle} taraf ${x.side}, ${Math.round(x.ax)},${Math.round(x.ay)} → ${Math.round(x.bx)},${Math.round(x.by)}${x.moved ? ', koştu' : ''}; hedef ${x.bUnit} ${x.bWalking ? 'yürüyor' : 'duruyor'} önde=${x.bInFront} ön ${Math.round(x.bFront?.x)},${Math.round(x.bFront?.y)} arka ${Math.round(x.bBack?.x)},${Math.round(x.bBack?.y)})` : ''}`); }
   if (x.targetDead) { c.dead++; found.push(`${where}: ${x.unit} ölü hedefe vurdu`); }
 }
 
@@ -158,10 +181,11 @@ function measure(sc, res) {
 const rows = Object.entries(totals).sort();
 const table = ['| Birim | Çizilen vuruş | Boşta (>' + IDLE_LIMIT + ' sn) | Sırtı dönük | Menzil dışı | Ölü hedefe | Çizilmeyen vuruş |', '|---|---|---|---|---|---|---|',
   ...rows.map(([u, c]) => `| ${u} | ${c.blows} | ${c.idle} | ${c.back} | ${c.reach} | ${c.dead} | ${c.missing} |`)].join('\n');
-const extra = `\nÜst üste binen birim yerleri: ${overlaps} (${overlapSamples} çift örneği)\nKral sırtı dönük: ${lordBack} / ${lordSamples} örnek\nSayfa hataları: ${errors.length}`;
+const extra = `\nÜst üste binen birim yerleri: ${overlaps} (${overlapSamples} çift örneği)\nKral sırtı dönük: ${lordBack} / ${lordSamples} örnek\nKuşatma kapı bölgesinde değil: ${offGate} / ${gateSamples} örnek\nSaldıran savaş bitmeden avluda: ${inYard} / ${yardSamples} örnek\nSayfa hataları: ${errors.length}`;
 console.log(table + extra);
 for (const f of [...new Set(found)].slice(0, 40)) console.log('  - ' + f);
 for (const e of errors.slice(0, 10)) console.log('  ! ' + e);
 if (OUT) writeFileSync(OUT, `# Savaş denetimi (tools/battle-check.mjs)\n\n${scenarios.length} senaryo${LIVE > 0 ? ' + canlı bot maçı' : ''}\n\n${table}\n${extra.replace(/\n/g, '\n\n')}\n\n${[...new Set(found)].slice(0, 60).map((f) => '- ' + f).join('\n')}\n`);
-const bad = found.length + overlaps + lordBack + errors.length;
+const bad = found.length + overlaps + lordBack + offGate + inYard + errors.length;
+if (gateSamples === 0 && scenarios.some((x) => x.kind === 'siege')) { console.log('FAIL no siege was sampled'); process.exit(1); }
 process.exit(bad ? 1 : 0);
