@@ -5,7 +5,8 @@
   "description": "Desktop shell of the Steam demo: starts the bundled game server on a free local port and shows the client in a window.",
   "main": "main.js",
   "devDependencies": {
-    "electron": "45.2.3"
+    "electron": "45.2.3",
+    "rcedit": "4.0.1"
   },
   "optionalDependencies": {
     "steamworks.js": "0.4.0"

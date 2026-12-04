@@ -24,6 +24,21 @@ const serverPids = () => {
   try { return execSync('tasklist /FI "IMAGENAME eq Keepfall.Server.exe" /FO CSV /NH', { encoding: 'utf8' }).split(/\r?\n/).filter((l) => l.includes('Keepfall.Server')).map((l) => Number(l.split('","')[1])); } catch { return []; }
 };
 
+// ---- the game's own icon (tools/make-icon.mjs, put in by tools/pack-steam.mjs) ----
+{
+  const ico = join(dirname(exe), 'keepfall.ico');
+  let sizes = [];
+  try { const b = readFileSync(ico); const n = b.readUInt16LE(4); for (let i = 0; i < n; i++) sizes.push(b.readUInt8(6 + 16 * i) || 256); } catch { /* missing */ }
+  check('keepfall.ico has 16, 24, 32, 48, 64, 128 and 256 px', [16, 24, 32, 48, 64, 128, 256].every((s) => sizes.includes(s)), sizes.join(','));
+  // the icon Windows shows for the exe (taskbar, shortcut) is not Electron's atom: compared with electron.exe's own
+  const electronExe = join(root, 'tools', 'steam', 'shell', 'node_modules', 'electron', 'dist', 'electron.exe');
+  const hash = (file) => { try { return execSync(`powershell -NoProfile -Command "Add-Type -AssemblyName System.Drawing; $i=[System.Drawing.Icon]::ExtractAssociatedIcon('${file}'); $m=New-Object IO.MemoryStream; $i.ToBitmap().Save($m,[System.Drawing.Imaging.ImageFormat]::Png); [Convert]::ToBase64String([Security.Cryptography.SHA1]::Create().ComputeHash($m.ToArray()))"`, { encoding: 'utf8' }).trim(); } catch { return ''; } };
+  const mine = hash(exe), atom = hash(electronExe);
+  check("Keepfall.exe carries the game's icon (not Electron's atom)", !!mine && !!atom && mine !== atom);
+  const desc = (() => { try { return execSync(`powershell -NoProfile -Command "(Get-Item '${exe}').VersionInfo.FileDescription"`, { encoding: 'utf8' }).trim(); } catch { return ''; } })();
+  check('Keepfall.exe is called Keepfall (Task Manager, not "Electron")', desc === 'Keepfall', desc);
+}
+
 // ---- first launch ----
 const before = new Set(serverPids());
 let app = await launch('first', 9444);

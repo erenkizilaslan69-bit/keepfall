@@ -8,6 +8,8 @@ import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { iconPngs, icoOf } from './make-icon.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -38,6 +40,15 @@ rmSync(pkg, { recursive: true, force: true });
 mkdirSync(pkg, { recursive: true });
 cpSync(electronDist, pkg, { recursive: true });
 renameSync(join(pkg, 'electron.exe'), join(pkg, 'Keepfall.exe'));
+// the game's own icon (the Tiny Swords castle, tools/make-icon.mjs: 16–256 px) and name in Keepfall.exe (taskbar, Alt+Tab, desktop shortcut,
+// Task Manager) instead of Electron's atom; the window gets the same icon (main.js reads keepfall.ico)
+writeFileSync(join(pkg, 'keepfall.ico'), icoOf(await iconPngs()));
+if (!existsSync(join(shellSrc, 'node_modules', 'rcedit'))) run('npm install --no-audit --no-fund', shellSrc);
+const rcedit = createRequire(join(shellSrc, 'package.json'))('rcedit');
+await rcedit(join(pkg, 'Keepfall.exe'), {
+  icon: join(pkg, 'keepfall.ico'),
+  'version-string': { ProductName: 'Keepfall', FileDescription: 'Keepfall', CompanyName: 'Keepfall', InternalName: 'Keepfall', OriginalFilename: 'Keepfall.exe', LegalCopyright: '' },
+});
 rmSync(join(pkg, 'resources', 'default_app.asar'), { force: true });
 // only the two languages the game has (Chromium's other ~55 locale packs are ~45 MB)
 for (const f of readdirSync(join(pkg, 'locales'))) if (!/^(en-US|tr)\.pak$/.test(f)) rmSync(join(pkg, 'locales', f));

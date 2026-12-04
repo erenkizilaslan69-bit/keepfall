@@ -265,6 +265,7 @@ function createWindow() {
   const bounds = startBounds(), full = startsFullScreen();
   const win = new BrowserWindow({
     ...bounds, fullscreen: full, minWidth: 960, minHeight: 540, show: false, backgroundColor: '#1b1612', autoHideMenuBar: true, title: 'Keepfall',
+    icon: fs.existsSync(path.join(root, 'keepfall.ico')) ? path.join(root, 'keepfall.ico') : undefined, // (the game's castle, made by tools/pack-steam.mjs)
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   log('window ' + (full ? 'fullscreen' : 'windowed') + ' ' + JSON.stringify(bounds));
