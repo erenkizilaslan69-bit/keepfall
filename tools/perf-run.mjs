@@ -50,11 +50,19 @@ await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceSc
 
 // In-page sampler: every frame delta, long tasks, WebSocket traffic. Installed before the page's own scripts run.
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
-  const P = window.__perf = { by: {}, frames: [], long: [], wsIn: 0, wsOut: 0, wsMsgs: 0, wsBig: 0 };
+  const P = window.__perf = { by: {}, frames: [], long: [], slow: [], wsIn: 0, wsOut: 0, wsMsgs: 0, wsBig: 0 };
   let last = performance.now();
-  const loop = () => { const n = performance.now(); P.frames.push(n - last); last = n; requestAnimationFrame(loop); };
+  // slow: [from, to] of every frame over 25 ms (PLAYPROF=1 finds what the CPU did in them)
+  const loop = () => { const n = performance.now(); P.frames.push(n - last); if (n - last > 25) P.slow.push([last, n]); last = n; requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) P.long.push([Math.round(e.duration), Math.round(e.startTime)]); }).observe({ entryTypes: ['longtask'] }); } catch {}
+  // Long animation frames (> 25 ms, Chrome's LoAF): what the frame was spent on: each script (function, file:line, how it was called), forced style/layout, rendering.
+  P.loaf = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.duration <= 25) continue;
+    P.loaf.push({ d: Math.round(e.duration), at: Math.round(e.startTime), block: Math.round(e.blockingDuration ?? 0), render: Math.round(e.renderStart ? e.startTime + e.duration - e.renderStart : 0),
+      style: Math.round(e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0),
+      scripts: (e.scripts ?? []).map((x) => ({ d: Math.round(x.duration), fn: x.sourceFunctionName || '', src: (x.sourceURL || '').split('/').slice(-2).join('/').split('?')[0] + ':' + (x.sourceCharPosition ?? -1),
+        inv: x.invoker || '', type: x.invokerType || '', forced: Math.round(x.forcedStyleAndLayoutDuration ?? 0) })) }); } }).observe({ type: 'long-animation-frame', buffered: true }); } catch {}
   const NativeWS = window.WebSocket;
   window.WebSocket = function (...a) {
     const s = new NativeWS(...a);
@@ -84,18 +92,24 @@ if (process.env.CPUPROF === '1') { // where the lobby -> map transition spends i
   console.log('CPU self time during start (ms):'); console.table([...self].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => ({ fn: k, ms: Math.round(v) })));
 }
 await run(`window.keepfallNet.setSpeed(${SPEED}); 1`);
+// PLAYPROF=1: a CPU profile of the whole match; at the end, the self time of each function inside the slow frames (> 25 ms)
+let profAt = 0;
+if (process.env.PLAYPROF === '1') { await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 1000 }); await send('Profiler.start'); profAt = await run('performance.now()'); }
+const slowFrames = [];
 
 const quant = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0;
-const stat = (frames) => { const s = [...frames].sort((a, b) => a - b); return { n: s.length, p50: +quant(s, .5).toFixed(1), p95: +quant(s, .95).toFixed(1), p99: +quant(s, .99).toFixed(1), max: Math.round(s.at(-1) ?? 0), over50: s.filter((x) => x > 50).length, over100: s.filter((x) => x > 100).length }; };
+// 1% low: the frame rate of the slowest 1% of frames (1000 / the mean of their times); over25: frames longer than 25 ms (under 40 fps)
+const low1 = (s) => { const k = Math.max(1, Math.floor(s.length / 100)); const worst = s.slice(-k); return worst.length ? +(1000 / (worst.reduce((a, b) => a + b, 0) / worst.length)).toFixed(1) : 0; };
+const stat = (frames) => { const s = [...frames].sort((a, b) => a - b); return { n: s.length, p50: +quant(s, .5).toFixed(1), p95: +quant(s, .95).toFixed(1), p99: +quant(s, .99).toFixed(1), max: Math.round(s.at(-1) ?? 0), over25: s.filter((x) => x > 25).length, over50: s.filter((x) => x > 50).length, over100: s.filter((x) => x > 100).length, low1fps: low1(s), avgFps: s.length ? +(1000 / (s.reduce((a, b) => a + b, 0) / s.length)).toFixed(1) : 0 }; };
 
-const phases = { preparation: [], war: [] }, samples = [];
+const phases = { preparation: [], war: [] }, samples = [], loafs = [];
 let dbg = '', lastBy = '{}', lastProf = '{}', ended = false, tick = 0, prevWs = { in: 0, msgs: 0 };
 const start = Date.now();
 while (!ended && Date.now() - start < Number(MAXREAL) * 1000) {
   const out = await run(`(async () => {
     const s = window.keepfallScene, n = window.keepfallNet, P = window.__perf; const c = s?.state;
-    const frames = P.frames.splice(0), long = P.long.splice(0); ${process.env.GC === '1' ? 'if (window.gc) window.gc();' : ''}
-    const o = { frames, long, wsIn: P.wsIn, wsMsgs: P.wsMsgs, wsBig: P.wsBig, wsOut: P.wsOut, dom: document.getElementsByTagName('*').length,
+    const frames = P.frames.splice(0), long = P.long.splice(0), loaf = P.loaf.splice(0), slow = P.slow.splice(0); ${process.env.GC === '1' ? 'if (window.gc) window.gc();' : ''}
+    const o = { frames, long, loaf, slow, wsIn: P.wsIn, wsMsgs: P.wsMsgs, wsBig: P.wsBig, wsOut: P.wsOut, dom: document.getElementsByTagName('*').length,
       prof: JSON.stringify(window.__kfProf), by: JSON.stringify(P.by), dbg: P.kind + ' ' + P.sample, heap: performance.memory ? performance.memory.usedJSHeapSize : 0, ended: !!document.querySelector('.screen.end') };
     if (s) {
       o.hasScene = true; o.children = s.children.length; o.tweens = s.tweens.getTweens().length; o.textures = s.sys.game.textures.getTextureKeys().length; o.anims = s.anims.anims.size;
@@ -123,12 +137,51 @@ while (!ended && Date.now() - start < Number(MAXREAL) * 1000) {
   lastProf = o.prof; lastBy = o.by; dbg = o.dbg;
   const ph = o.phase === 'war' ? 'war' : 'preparation';
   phases[ph].push(...o.frames);
+  for (const l of o.loaf ?? []) loafs.push({ ...l, phase: o.phase, t: o.t });
+  for (const f of o.slow ?? []) slowFrames.push([...f, o.t, o.phase]);
   const wsDelta = { bytes: o.wsIn - prevWs.in, msgs: o.wsMsgs - prevWs.msgs }; prevWs = { in: o.wsIn, msgs: o.wsMsgs };
   samples.push({ real: Math.round((Date.now() - start) / 1000), phase: o.phase, t: o.t, heapMB: +(o.heap / 1048576).toFixed(1), dom: o.dom, children: o.children, tweens: o.tweens, textures: o.textures, anims: o.anims,
     armies: o.armies, soldiers: o.soldiers, frame: stat(o.frames), longTasks: o.long.length, longMax: Math.max(0, ...o.long.map((l) => l[0])), longList: o.long.filter((l) => l[0] >= 100).map((l) => `${l[0]}ms@${Math.round(l[1] / 1000)}s`), ws: wsDelta });
   ended = o.ended;
   if (++tick % 6 === 0) console.log(`[${LABEL}] real ${samples.at(-1).real}s ${o.phase} t=${o.t} heap ${samples.at(-1).heapMB}MB dom ${o.dom} children ${o.children} fps p50 ${samples.at(-1).frame.p50}ms p95 ${samples.at(-1).frame.p95}ms`);
-  await sleep(1800);
+  // INTERACT=1: like a player at the map: drags the view about with the mouse (real input events), zooms with the wheel now and then and
+  // opens and shuts a window (otherwise the idle map is all that is measured)
+  if (process.env.INTERACT === '1' && o.phase !== 'ended') {
+    const cx = W / 2, cy = H / 2, ang = Math.random() * Math.PI * 2, len = 150 + Math.random() * 350;
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', clickCount: 1 });
+    for (let k = 1; k <= 24; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cx + Math.cos(ang) * len * k / 24, y: cy + Math.sin(ang) * len * k / 24, button: 'left', buttons: 1 }); await sleep(16); }
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx + Math.cos(ang) * len, y: cy + Math.sin(ang) * len, button: 'left', clickCount: 1 });
+    if (tick % 4 === 0) for (let k = 0; k < 4; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: cx, y: cy, deltaX: 0, deltaY: tick % 8 === 0 ? 120 : -120 }); await sleep(60); }
+    if (tick % 6 === 0) await run(`(() => { const u = window.keepfallUi; if (!u) return 0; if (u.windows?.isOpen) u.windows.close(); else u.open({ kind: 'castle' }); return 1; })()`);
+  }
+  await sleep(process.env.INTERACT === '1' ? 600 : 1800);
+}
+// PLAYPROF: CPU samples that fall inside a slow frame, by function (self time) and by the game's own function that led there (first src/ frame up the stack)
+let slowProf = null;
+if (process.env.PLAYPROF === '1') {
+  const { result: pr } = await send('Profiler.stop'); const prof = pr.profile;
+  const byId = new Map(prof.nodes.map((n) => [n.id, n])); const parent = new Map();
+  for (const n of prof.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const name = (n) => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').slice(-2).join('/').split('?')[0]}:${n.callFrame.lineNumber + 1}`;
+  const ours = (id) => { for (let n = byId.get(id); n; n = byId.get(parent.get(n.id))) if (/\/src\//.test(n.callFrame.url)) return name(n); return '(no game frame)'; };
+  const slow = slowFrames.slice().sort((x, y) => x[0] - y[0]); let k = 0, ts = prof.startTime;
+  const self = new Map(), game = new Map(), per = new Map();
+  prof.samples.forEach((sid, i) => {
+    ts += prof.timeDeltas[i] ?? 0; const at = (ts - prof.startTime) / 1000 + profAt;
+    while (k < slow.length && slow[k][1] < at) k++;
+    if (k >= slow.length || at < slow[k][0]) return;
+    const n = byId.get(sid); if (n.callFrame.functionName === '(idle)') return;
+    const ms = 1; // 1 ms sampling interval
+    const a = name(n), g = ours(sid);
+    self.set(a, (self.get(a) ?? 0) + ms); game.set(g, (game.get(g) ?? 0) + ms);
+    const f = per.get(k) ?? new Map(); f.set(g, (f.get(g) ?? 0) + ms); per.set(k, f);
+  });
+  const top = (m, n) => [...m].sort((x, y) => y[1] - x[1]).slice(0, n).map(([fn, ms]) => ({ fn, ms }));
+  slowProf = { frames: slow.length, self: top(self, 25), game: top(game, 25),
+    worst: slow.map((f, i) => ({ ms: Math.round(f[1] - f[0]), t: f[2], phase: f[3], top: top(per.get(i) ?? new Map(), 3).map((x) => `${x.ms} ${x.fn}`).join(' | ') })).sort((x, y) => y.ms - x.ms).slice(0, 40) };
+  console.log('slow frames (>25 ms):', slow.length, '- CPU self time inside them:'); console.table(slowProf.self);
+  console.log('by game function up the stack:'); console.table(slowProf.game);
+  console.log('worst frames:'); console.table(slowProf.worst);
 }
 const prof = JSON.parse(lastProf || '{}');
 const profRows = Object.entries(prof).map(([k, v]) => ({ step: k, totalMs: Math.round(v.ms), n: v.n, avgMs: +(v.ms / Math.max(1, v.n)).toFixed(3), maxMs: +v.max.toFixed(1) })).sort((a, b) => b.totalMs - a.totalMs).slice(0, 14);
@@ -136,14 +189,22 @@ const heap = samples.map((s) => s.heapMB);
 const total = samples.at(-1);
 const result = {
   label: LABEL, speed: SPEED, size: SIZE, low: LOW, bots: BOTS, loadMs, endedNaturally: ended, realSeconds: samples.at(-1)?.real,
-  prep: stat(phases.preparation), war: stat(phases.war),
+  prep: stat(phases.preparation), war: stat(phases.war), all: stat([...phases.preparation, ...phases.war]),
   heapMB: { first: heap[2], max: Math.max(...heap), last: heap.at(-1) }, domMax: Math.max(...samples.map((s) => s.dom)), childrenMax: Math.max(...samples.map((s) => s.children ?? 0)),
   tweensMax: Math.max(...samples.map((s) => s.tweens ?? 0)), texturesLast: total?.textures, longTasks: samples.reduce((a, s) => a + s.longTasks, 0), longMax: Math.max(...samples.map((s) => s.longMax)),
-  wsMB: +((prevWs.in) / 1048576).toFixed(2), wsMsgs: prevWs.msgs, profile: profRows, exceptions: [...new Set(exceptions)].slice(0, 10), messages: Object.entries(byTarget).map(([k, v]) => ({ target: k, n: v.n, avgBytes: Math.round(v.bytes / v.n), maxBytes: v.max, totalKB: Math.round(v.bytes / 1024) })), samples,
+  slowProf, wsMB: +((prevWs.in) / 1048576).toFixed(2), wsMsgs: prevWs.msgs, profile: profRows, exceptions: [...new Set(exceptions)].slice(0, 10), messages: Object.entries(byTarget).map(([k, v]) => ({ target: k, n: v.n, avgBytes: Math.round(v.bytes / v.n), maxBytes: v.max, totalKB: Math.round(v.bytes / 1024) })), samples,
 };
 mkdirSync(join(root, 'art', 'shots', 'perf'), { recursive: true });
 writeFileSync(join(root, 'art', 'shots', 'perf', `${LABEL}.json`), JSON.stringify(result, null, 1));
-const { samples: _s, profile, messages, ...brief } = result;
+// what the long frames were spent on: script time by function (file:position, invoker), forced layout, rendering
+const bySrc = new Map(); let styleMs = 0, renderMs = 0, scriptMs = 0;
+for (const l of loafs) { styleMs += l.style; renderMs += l.render; for (const x of l.scripts) { scriptMs += x.d; const k = `${x.fn || '(anon)'} ${x.src} [${x.type}${x.inv ? ' ' + x.inv.slice(0, 40) : ''}]`; const e = bySrc.get(k) ?? { ms: 0, n: 0, max: 0, forced: 0 }; e.ms += x.d; e.n++; e.max = Math.max(e.max, x.d); e.forced += x.forced; bySrc.set(k, e); } }
+result.loaf = { frames: loafs.length, scriptMs: Math.round(scriptMs), styleLayoutMs: Math.round(styleMs), renderMs: Math.round(renderMs),
+  top: [...bySrc].sort((a, b) => b[1].ms - a[1].ms).slice(0, 20).map(([k, v]) => ({ where: k, ms: v.ms, n: v.n, max: v.max, forced: v.forced })), list: loafs.slice(0, 400) };
+writeFileSync(join(root, 'art', 'shots', 'perf', `${LABEL}.json`), JSON.stringify(result, null, 1));
+const { samples: _s, profile, messages, loaf: _l, ...brief } = result;
+console.log('long frames > 25 ms:', loafs.length, 'script', Math.round(scriptMs), 'ms, style/layout', Math.round(styleMs), 'ms, render', Math.round(renderMs), 'ms');
+console.table(result.loaf.top);
 console.log(JSON.stringify(brief, null, 1));
 console.table(profile);
 console.table(messages);
