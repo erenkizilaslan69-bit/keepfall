@@ -517,11 +517,10 @@ export class Movers {
         t.heldOut = held?.out ?? null;
         if (held) {
           t.shown = held.at;
-          // held, it faces the gate and its soldiers stand behind it outside the wall (a column leaving the castle's door after a battle there
-          // would otherwise have its rows laid back into the yard)
-          if (t.heading.x * held.out.x + t.heading.y * held.out.y > 0) t.heading = { x: -held.out.x, y: -held.out.y };
+          // held, its soldiers stand behind it outside the wall (a column leaving the castle's door after a battle there would otherwise have its
+          // rows laid back into the yard)
           const at = toWorld(t.shown);
-          if (t.trail.some((q) => (q.x - at.x) * held.out.x + (q.y - at.y) * held.out.y < -0.2 * TILE)) this.seed(t, at); // (any of its trail through the gate: laid anew outside)
+          if (t.trail.some((q) => (q.x - at.x) * held.out.x + (q.y - at.y) * held.out.y < -0.2 * TILE)) this.seed(t, at, held.out); // (any of its trail through the gate: laid anew outside)
         }
       }
       const hidden = t.fighting || (!t.scout && this.inReplay(t.shown, t.color));
@@ -662,12 +661,13 @@ export class Movers {
   }
 
   /** A column that is formed (or formed anew): its trail is laid behind the leader along its road (ours, or the one worked out), else straight back. */
-  private seed(t: Track, p: { x: number; y: number }): void {
+  private seed(t: Track, p: { x: number; y: number }, outward?: Vec): void {
     const length = (t.slots[t.slots.length - 1]?.back ?? 0) + 2 * TILE, step = 16;
     const pts: { x: number; y: number }[] = [];
     for (let k = Math.ceil(length / step); k >= 1; k--) {
       const back = (k * step) / TILE;
-      if (t.route && t.shownDist !== undefined && t.route.length > 1) {
+      if (outward) pts.push({ x: p.x + outward.x * back * TILE, y: p.y + outward.y * back * TILE }); // (held at a gate: straight out from it)
+      else if (t.route && t.shownDist !== undefined && t.route.length > 1) {
         const d = t.shownDist - back;
         if (d >= 0) pts.push(toWorld(alongSmooth(t.route, t.cumulative, d).point));
         else { const f = alongSmooth(t.route, t.cumulative, 0); pts.push(toWorld({ x: f.point.x + f.direction.x * d, y: f.point.y + f.direction.y * d })); }
