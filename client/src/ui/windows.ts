@@ -163,17 +163,23 @@ export class WindowManager {
     const a0 = this.anchor?.();
     const a = a0 ? { ...a0, x: a0.x - ox, y: a0.y - oy } : a0;
     el.style.maxHeight = '';
-    const top = this.topBottom() - oy + MARGIN;
+    const topBar = this.topBottom() - oy + MARGIN;
     // At most 80% of the screen (and never more than fits under the top bar); a long body scrolls inside the window. Set before measuring.
-    let maxH = Math.max(120, Math.min(vh * WIN_MAX_SHARE, vh - top - MARGIN));
+    let maxH = Math.max(120, Math.min(vh * WIN_MAX_SHARE, vh - topBar - 46 - MARGIN));
     el.style.setProperty('--win-max', `${Math.round(maxH)}px`);
     // The title, the frame and the foot add to the body's height: the window as a whole must fit, so what is over is taken off the body's share.
-    const room = vh - top - MARGIN;
+    const room = vh - topBar - 46 - MARGIN; // (46: room for the close cross above the window)
     if (el.offsetHeight > room) {
       maxH = Math.max(100, maxH - (el.offsetHeight - room));
       el.style.setProperty('--win-max', `${Math.round(maxH)}px`);
     }
     const w = el.offsetWidth, h = el.offsetHeight;
+    // The close cross hangs out of the window's top right corner (theme.css): the window is placed so that the cross, too, stays clear of the top bar
+    // and of the timer under it (it used to sit on the timer: only the window's own box was kept under the bar).
+    const cross = el.querySelector<HTMLElement>('.win-close');
+    let up = 0;
+    if (cross && cross.offsetParent) { const cr = cross.getBoundingClientRect(), er = el.getBoundingClientRect(); up = Math.max(0, Math.round(er.top - cr.top)); }
+    const top = topBar + up;
     let x: number, y: number;
     if (vw < 760 || !a) {
       // A narrow window: a sheet at the bottom of the screen.

@@ -177,7 +177,8 @@ export class GameUi {
     const syncTop = () => root.style.setProperty('--top-h', `${Math.max(0, Math.round(this.top.getBoundingClientRect().bottom - root.getBoundingClientRect().top))}px`);
     syncTop();
     new ResizeObserver(syncTop).observe(this.top);
-    this.windows = new WindowManager(root, () => this.top.getBoundingClientRect().bottom, () =>
+    this.windows = new WindowManager(root, () => Math.max(this.top.getBoundingClientRect().bottom, // (the timer ribbon hangs below the bar)
+      ...[...this.top.querySelectorAll('.tb-clock')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.bottom)), () =>
       [this.cam, document.querySelector('.kf-minimap'), root.querySelector('.report-tags'), root.querySelector('.report-toggle')].filter((e): e is Element => !!e)
         .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0));
     this.ctx = { net, say: (m) => this.error(m), info: (m) => { sfx.play('uiConfirm'); this.notes.push(m, 'info', 3500); }, open: (t) => this.open(t), close: () => this.windows.close(),
