@@ -1,4 +1,4 @@
-// A tiny headless-Chrome driver for the browser tests: `const b = await launch({ width, height, mobile })`, then b.goto(url), b.js(expr), b.shot(file), b.close().
+// A tiny headless-Chrome driver for the browser tests (GPU=1: the real graphics card instead of software GL): `const b = await launch({ width, height, mobile })`, then b.goto(url), b.js(expr), b.shot(file), b.close().
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +6,7 @@ import { join } from 'node:path';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function launch({ width = 1280, height = 720, mobile = false, ua = null, init = '', dpr = 1 } = {}) {
   const port = 9333 + Math.floor(Math.random() * 600);
-  const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'kf-chrome-'))}`, `--window-size=${width},${height}`, '--no-first-run', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'kf-chrome-'))}`, `--window-size=${width},${height}`, '--no-first-run', ...(process.env.GPU === '1' ? ['--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
   let targets;
   for (let i = 0; i < 40; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (targets.some((t) => t.type === 'page')) break; } catch { /* */ } await sleep(500); }
   const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);

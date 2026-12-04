@@ -9,8 +9,10 @@ Sıra: 1 (savaş) → 3 (kartlar) → 2 (FPS) → 4 (lobi) → 5 (demirci) → 6
 - 5 Demirci yazısı: `c4507e5` (`art/shots/demirci-kuyruk-once-sonra.png`).
 - 6 Pencere ×: `2400886` (`art/shots/pencere-demirci-once-sonra.png`).
 
+- 2 FPS (kısmen): ölçüm aracı `ad877a6` (LoAF, 1% low, >25 ms, `INTERACT=1`, `PLAYPROF=1`). Neden 1 düzeltildi `2b60561`: açık pencere her karede sayfayı ölçtürüyordu (kare başına 17 yerleşim okuması); denetim `tools/window-frame-check.mjs`. Önce (10 dk, GPU, 1920x1080, etkileşimli): 1% low 63,9 fps, >25 ms 94 kare (`art/shots/perf/fps-once-i.json`).
+
 ## Sıradaki
-- 2 FPS: `tools/perf-run.mjs`'e uzun kare (LoAF) kaynağı + 1% low + >25 ms sayısı eklendi (commit bekliyor). Önce ölçüm (GPU, 1920x1080, 10 dk), en büyük 3 neden, sonra ölçüm.
+- 2 FPS devam: maç başı 0,5–0,9 sn kareler sahne kurulumu (bulut perdesi arkasında). Oyun içi uzun karelerin çoğunda ana iş parçacığı boş (GPU/raster bekliyor). Elenen: kaleye ilk gidiş (fark yok). Aday: orman penceresinin ilk açılışı (38 ms) ve ilk uzaklaştırma (31 ms), ikinci seferde 6 ms: ilk kez çözülen resimler (`art/shots/firstdraw.mjs` sonda). Elenince izleyici dosyaları yükleniyor (~100 ms). Sonra 2 neden daha düzelt + `GPU=1 INTERACT=1 node tools/perf-run.mjs fps-sonra 1 1920x1080 0 3 600 http://localhost:5176/`.
 - 7 testler, paket, rapor, devir notu 0A.
 
 ## Sorunlar / notlar
