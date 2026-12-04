@@ -10,7 +10,7 @@ import type { WorldLabels } from '../ui/world-labels';
 import { COLOR_CSS } from '../format';
 import { reportError } from '../error-report';
 import { toTiles, toWorld } from './world';
-import { TILE } from './layout';
+import { TILE, type Point } from './layout';
 import { trace } from '../debug-trace';
 import type { Effects } from './Effects';
 import { lowGraphics } from '../prefs';
@@ -138,6 +138,8 @@ interface Track {
   /** Drawn off its (new) road: it is walking over to it (at most the catch-up speed), not put on it. */
   rejoin?: boolean;
   heading: Vec;
+  /** Held outside a castle's gate (see hold): the way out of it, else null. */
+  heldOut?: Vec | null;
   sprites: Phaser.GameObjects.Sprite[];
   /** Every sprite's fixed place in the column (see marchSlots). */
   slots: Slot[];
@@ -194,6 +196,10 @@ export class Movers {
       drawn: t.sprites.filter((s) => s.active).length, expected: t.sprites.length, route: t.route, units: t.units.reduce((n, u) => n + u.count, 0), ageMs: now - t.receivedAt }));
   }
   debugSprites(): Phaser.GameObjects.Sprite[] { return [...this.tracks.values()].flatMap((t) => t.sprites); }
+  /** Development (battle-check): every army soldier drawn on the map now (scene px), with its column's colour. */
+  debugArmySoldiers(): { key: string; color: PlayerColor; x: number; y: number; leader: Point; heading: Vec }[] {
+    return [...this.tracks.values()].filter((t) => !t.scout && !t.envoy).flatMap((t) => t.sprites.filter((s) => s.active && s.visible).map((s) => ({ key: t.key, color: t.color, x: s.x, y: s.y, leader: toWorld(t.shown), heading: t.heading })));
+  }
   /** Development: is this sprite's column still known, and does it hold it? */
   debugOwner(s: Phaser.GameObjects.Sprite): string {
     const key = s.getData('track') as string | undefined;
@@ -237,7 +243,9 @@ export class Movers {
   walls: { x: number; y: number; w: number; h: number }[] = [];
 
   /** Set by the scene: a battle replay is being played at this place (tiles). The column that walked into it stays hidden meanwhile. */
-  inReplay: (at: Vec) => boolean = () => false;
+  inReplay: (at: Vec, color: PlayerColor) => boolean = () => false;
+  /** Set by the scene: where a column of this colour at `at` (tiles), going `heading`, is held instead (outside a castle's wall), or null. */
+  hold: (color: PlayerColor, at: Vec, heading: Vec) => { at: Vec; out: Vec } | null = () => null;
 
   constructor(private readonly scene: Phaser.Scene, private readonly ownColor: PlayerColor, private readonly labels: WorldLabels) {}
 
@@ -299,7 +307,7 @@ export class Movers {
       // A phantom army of the Shadow that has just come apart (at the gate it marched on, or on meeting a real army) does not blink out: its
       // soldiers fade and drift up like smoke. Known phantoms (our own, or seen through by the Oracle), and an army that marched up to OUR gate
       // and is gone without a battle: that is what a phantom does (a real one's column is taken over by the battle before it could get here).
-      const phantom = !t.scout && !t.fighting && !this.inReplay(t.shown) && t.sprites.some((s) => s.visible)
+      const phantom = !t.scout && !t.fighting && !this.inReplay(t.shown, t.color) && t.sprites.some((s) => s.visible)
         && (t.phantom === true || (key.startsWith('seen:') && (this.atOwnGate?.(t.shown) === true || this.metOnRoad(key, t, alive))));
       if (phantom) this.dissolve(t);
       else for (const s of t.sprites) s.destroy();
@@ -421,6 +429,15 @@ export class Movers {
    * The soldiers of the column of this colour that is (or, a moment ago, was) at this place (tiles): the battle replay takes its starting places from them.
    * Only what is drawn on the map already (which units stand where in a column), nothing the player could not see. Null when there is none.
    */
+  /** Is an army column (not ours: not of this colour) drawn within `radius` tiles of `at`? Only what is on the map. */
+  armyNear(at: Vec, radius: number, except: PlayerColor): boolean {
+    for (const t of this.tracks.values()) {
+      if (t.scout || t.envoy || t.color === except || t.sprites.length === 0) continue;
+      if (Math.hypot(t.shown.x - at.x, t.shown.y - at.y) < radius) return true;
+    }
+    return false;
+  }
+
   claimColumn(color: PlayerColor, at: Vec): { kind: string; x: number; y: number }[] | null {
     let best: { soldiers: { kind: string; x: number; y: number }[]; d: number; old: ColumnMemo | null } | null = null;
     const now = performance.now();
@@ -494,7 +511,20 @@ export class Movers {
       else if (gap > 3) { const step = Math.min(gap, CATCH_UP_TILES_PER_SECOND * Math.max(dt, 0.016)) / gap; t.shown = { x: t.shown.x + (target.x - t.shown.x) * step, y: t.shown.y + (target.y - t.shown.y) * step }; }
       else { const g = Math.min(k, gap > 1e-9 ? (CATCH_UP_TILES_PER_SECOND * Math.max(dt, 0.016)) / gap : 1); t.shown = { x: t.shown.x + (target.x - t.shown.x) * g, y: t.shown.y + (target.y - t.shown.y) * g }; } // (a glide, never faster than the catch-up run)
       if (heading.x !== 0 || heading.y !== 0) t.heading = heading;
-      const hidden = t.fighting || (!t.scout && this.inReplay(t.shown));
+      // an army does not walk into somebody else's yard before its battle there is over: it stands outside the gate (the scene decides where)
+      if (!t.scout && !t.envoy) {
+        const held = this.hold(t.color, t.shown, t.heading);
+        t.heldOut = held?.out ?? null;
+        if (held) {
+          t.shown = held.at;
+          // held, it faces the gate and its soldiers stand behind it outside the wall (a column leaving the castle's door after a battle there
+          // would otherwise have its rows laid back into the yard)
+          if (t.heading.x * held.out.x + t.heading.y * held.out.y > 0) t.heading = { x: -held.out.x, y: -held.out.y };
+          const at = toWorld(t.shown);
+          if (t.trail.some((q) => (q.x - at.x) * held.out.x + (q.y - at.y) * held.out.y < -0.2 * TILE)) this.seed(t, at); // (any of its trail through the gate: laid anew outside)
+        }
+      }
+      const hidden = t.fighting || (!t.scout && this.inReplay(t.shown, t.color));
       for (const s of t.sprites) s.setVisible(!hidden);
       this.record(t);
       this.place(t, dt);
@@ -709,7 +739,10 @@ export class Movers {
       // never on the obstacle itself: where the eased place would still be on it, the soldier is where it may stand (the look ahead makes that rare and small)
       if (side !== 0 && t.squeeze[i] > sq && this.blocked({ x: c.x + n.x * side * t.squeeze[i], y: c.y + n.y * side * t.squeeze[i] }, c)) t.squeeze[i] = sq;
       const off = side * t.squeeze[i];
-      const x = c.x + n.x * off, y = c.y + n.y * off;
+      let x = c.x + n.x * off, y = c.y + n.y * off;
+      // held at a gate: nobody stands on the castle's side of the leader (a row that would is put as far out on the other side)
+      const o = t.heldOut;
+      if (o) { const e = (x - lead.x) * o.x + (y - lead.y) * o.y; if (e < 0) { x -= 2 * e * o.x; y -= 2 * e * o.y; } }
       // which way it faces: the way it moves sideways (eased; a soldier going straight up or down keeps the way it faced)
       const fresh = sprite.x === 0 && sprite.y === 0;
       if (!fresh && dt > 0) t.vx[i] += ((x - sprite.x) / dt - t.vx[i]) * ease(0.25);

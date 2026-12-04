@@ -30,6 +30,8 @@ const COLS = 2;
 const ROWS = 2;
 const PER_BLOCK = COLS * ROWS;
 const GAP_X = 22, GAP_Y = 20;
+/** At the gate: px between the groups along the wall, and how fast (px a second) the soldiers walk there from the fire. */
+const MUSTER_GAP = 52, MUSTER_SPEED = 170;
 
 export class Soldiers {
   private blocks = new Map<string, Phaser.GameObjects.Sprite[]>();
@@ -90,14 +92,34 @@ export class Soldiers {
     this.fire = [g, glow, ...flames, ...(embers ? [embers] : []), ...(smoke ? [smoke] : [])];
   }
 
+  /** Where the soldiers have gone to meet an enemy at the gate (scene px, behind the wall), and which way (x) is into the castle; null: at the fire. */
+  private musterAt: { x: number; y: number; inward: number } | null = null;
+  private lastUnits: UnitView[] = [];
+
+  /** Where the soldiers stand behind the gate when they have gone there (the battle replay's defenders come out from here), or null. */
+  get mustered(): Point | null { return this.musterAt ? { x: this.musterAt.x, y: this.musterAt.y } : null; }
+
+  /**
+   * An enemy army is at the gate (or gone): the soldiers walk from the fire to just behind the gate in the wall and line up along it, facing out (or
+   * walk back to the fire). Only the picture: the server decides who fights.
+   */
+  muster(at: { x: number; y: number; inward: number } | null): void {
+    const same = at && this.musterAt && Math.hypot(at.x - this.musterAt.x, at.y - this.musterAt.y) < 1;
+    if (same || (!at && !this.musterAt)) return;
+    this.musterAt = at;
+    this.sync(this.lastUnits);
+  }
+
   sync(units: UnitView[]): void {
+    this.lastUnits = units;
     const ids = [...BLOCK_ORDER.filter((id) => units.some((u) => u.id === id)),
       ...units.map((u) => u.id).filter((id) => !BLOCK_ORDER.includes(id))];
+    const m = this.musterAt;
     ids.forEach((id, i) => {
       const unit = units.find((u) => u.id === id)!;
-      // Round the fire, the first group at the bottom left, going round.
+      // Round the fire, the first group at the bottom left, going round; at the gate a group beside the other along the wall.
       const angle = Math.PI * 0.75 + (i / Math.max(ids.length, 1)) * Math.PI * 2;
-      this.syncBlock(id, unit.soldiers, {
+      this.syncBlock(id, unit.soldiers, m ? { x: m.x, y: m.y + (i - (ids.length - 1) / 2) * MUSTER_GAP } : {
         x: CAMP.x + Math.cos(angle) * CAMP.rx + this.off.x,
         y: CAMP.y + Math.sin(angle) * CAMP.ry + this.off.y,
       });
@@ -143,13 +165,24 @@ export class Soldiers {
     }
     this.blocks.set(id, sprites);
 
-    // A little crowd: rows of three; everybody faces the flames.
-    const fireX = CAMP.x + this.off.x;
+    // A little crowd: rows of three; everybody faces the flames (at the gate: out of it).
+    const fireX = CAMP.x + this.off.x, m = this.musterAt;
     sprites.forEach((s, i) => {
       const row = Math.floor(i / COLS), col = i % COLS;
       const x = centre.x + (col - (COLS - 1) / 2) * GAP_X + (row % 2) * 7;
       const y = centre.y + (row - (ROWS - 1) / 2) * GAP_Y;
-      s.setPosition(x, y).setDepth(y).setFlipX(x > fireX + 4);
+      const flip = m ? m.inward > 0 : x > fireX + 4;
+      if (s.getData('goalX') === x && s.getData('goalY') === y) { if (!(s.getData('move') as Phaser.Tweens.Tween | undefined)?.isPlaying()) s.setFlipX(flip); return; }
+      s.setData('goalX', x).setData('goalY', y);
+      const d = Math.hypot(x - s.x, y - s.y);
+      (s.getData('move') as Phaser.Tweens.Tween | undefined)?.stop();
+      if (!s.getData('placed') || d < 4) { s.setData('placed', true).setPosition(x, y).setDepth(y).setFlipX(flip); return; } // (a new one, or a step: put there)
+      // walks there (to the gate or back to the fire), running, and stands in its idle pose
+      const run = this.k(look.anim.replace(/-(idle|guard)$/, '-run'));
+      if (this.scene.anims.exists(run)) s.play(run);
+      s.setFlipX(x < s.x);
+      s.setData('move', this.scene.tweens.add({ targets: s, x, y, duration: (d / MUSTER_SPEED) * 1000, onUpdate: () => s.setDepth(s.y),
+        onComplete: () => { if (!s.active) return; s.setFlipX(flip); playRandom(s, this.k(look.anim), 4); } }));
     });
   }
 }

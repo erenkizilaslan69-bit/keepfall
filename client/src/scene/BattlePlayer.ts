@@ -8,13 +8,15 @@ import type { BattleStartedView, PlayerColor, Vec } from '../types';
 import { UNIT_SCALE, colorKey, playRandom, unitOriginY, unitScale } from './assets';
 import { hearing } from './hearing';
 import type { Point } from './layout';
-import { toWorld } from './world';
+import { toTiles, toWorld } from './world';
 
 // Replays a battle we fight in, exactly as the server simulated it: the two sides line up facing
 // each other, the melee closes in during the approach, every hit in the record is an attack (archers
 // loose an arrow), every soldier falls at the moment the record says, reserves step forward when it
-// says. At a castle the defenders come down from the courtyard first and, if the attackers win, the
-// survivors hammer the gate for the siege seconds. Time follows the server's clock (and game speed),
+// says. At a castle the fight is at the gate in the wall (the server counts the castle's door, inside the yard, as the place of the battle; only the
+// picture moves it out to the wall): the defenders come down from the courtyard and out through the gate, their melee lines up in front of it, their
+// shooters, catapults, monks and reserves stand behind the wall; the attackers stay outside until the battle is over (a reserve walks out through
+// the gate when it steps forward, a rider that goes for an archer behind the wall strikes over it). Time follows the server's clock (and game speed),
 // so a battle joined late, after a reconnect, starts where it is.
 
 /** The simulator's approach time (combat.approachTime): melee needs this long to reach the enemy. */
@@ -45,6 +47,19 @@ const LOOK: Record<string, { run: string; attack: string | null; scale: number }
 };
 /** They stand back and do not close in: shooters, the catapult and the monk. */
 const STAYS_BACK = new Set(['okcu', 'mancinik', 'kesis']);
+/** At a gate (tiles): the line-up's centre stands this far outside the wall's line, so the defenders' melee is in front of the gate, not on the wall. */
+const GATE_OUT = 1.9;
+/** Behind the wall (tiles in from its line): the first line of those who stay inside, the lines after it, and how far apart they stand along the wall. */
+const IN_FIRST = 0.85, IN_LINE = 0.42, IN_GAP = 0.12, IN_COL = 0.5, IN_PER_LINE = 9;
+/** An attacker never stands closer to the wall's line than this (tiles): outside it until the battle is over. */
+const KEEP_OUT = 0.3;
+/** Tiles between the spots along the wall where attackers stand to strike defenders behind it. */
+const WALL_SPOT = 0.3;
+/** Through the gate (tiles from the wall's line): the way in (inside) and out (outside) a defender takes from the yard to the front and back. */
+const GATE_IN_STEP = 0.9, GATE_OUT_STEP = 0.45;
+
+/** The gate in the wall where a siege is drawn (scene px): the middle of the opening on the wall's line, and which way (x) is into the castle. */
+export interface WallGate { x: number; y: number; inward: number; half: number }
 
 interface Fighter {
   sprite: Phaser.GameObjects.Sprite;
@@ -66,12 +81,18 @@ interface Fighter {
   color: PlayerColor;
   /** Which way it faces when it has nobody in particular to face: towards the enemy line. */
   faceLeft: boolean;
+  /** At a siege: the gate (a defender goes through it, an attacker stays outside the wall). */
+  wall?: WallGate;
+  /** Where it is walking to now (down from the courtyard, or a reserve stepping forward), until it gets there. */
+  goal?: Point;
 }
 
 /** Development (tools/battle-check.mjs): every blow as it was drawn. */
 export interface StrikeLog {
   battle: string; at: number; ai: number; ti: number; unit: string; side: number; ranged: boolean;
   ax: number; ay: number; bx: number | null; by: number | null; faceLeft: boolean; targetDead: boolean; dist: number | null; moved: boolean;
+  /** The target: walking, and where it belongs (front / back). */
+  bWalking?: boolean; bInFront?: boolean; bFront?: Point; bBack?: Point; bUnit?: string;
 }
 
 interface Replay {
@@ -82,6 +103,8 @@ interface Replay {
   advance: number;
   heal: number;
   gate: Point;
+  /** At a siege: the gate in the wall where it is drawn. */
+  wall?: WallGate;
   ended: boolean;
 }
 
@@ -145,6 +168,22 @@ export class BattlePlayer {
   onSiege: ((seat: number, progress: number, attackerWins: boolean, done: boolean) => void) | null = null;
   /** Set by the scene: where the soldiers of the column of this colour at this place (tiles) stand, so that they are not drawn anew somewhere else. */
   claimColumn: ((color: PlayerColor, at: Vec) => { kind: string; x: number; y: number }[] | null) | null = null;
+  /** Set by the scene: the gate in the wall of the castle whose door is at `at` (tiles), where a siege there is drawn; null: none (drawn at `at`). */
+  gateAt: ((at: Vec) => WallGate | null) | null = null;
+
+  /** Development (battle-check): every siege being replayed, the gate it is drawn at and its attackers' places now (scene px). */
+  debugSieges(): { id: string; seat: number; gate: WallGate | null; centre: Point; attackers: Point[]; defenders: Point[] }[] {
+    return [...this.replays.entries()].filter(([, r]) => !r.ended && r.view.kind === 'siege').map(([id, r]) => {
+      const live = r.fighters.filter((f): f is Fighter => !!f && !f.dead && f.sprite.active);
+      return { id, seat: r.view.sides[1]?.seat ?? -1, gate: r.wall ?? null, centre: toWorld(this.frame(r.view).centre),
+        attackers: live.filter((f) => f.side !== 1).map((f) => ({ x: f.sprite.x, y: f.sprite.y })), defenders: live.filter((f) => f.side === 1).map((f) => ({ x: f.sprite.x, y: f.sprite.y })) };
+    });
+  }
+
+  /** Where a battle is drawn (tiles): a siege at the gate in the wall, any other where the server has it. */
+  drawnAt(view: BattleStartedView): Vec {
+    return view.kind === 'siege' && this.gateAt?.(view.at) ? this.frame(view).centre : view.at;
+  }
 
   /**
    * <paramref name="clock"/>: the server's game time right now (seconds) and the game speed.
@@ -185,7 +224,8 @@ export class BattlePlayer {
       return;
     }
     sfx.play('battleStart');
-    const replay: Replay = { view, fighters, hit: 0, death: 0, advance: 0, heal: 0, gate: toWorld(view.at), ended: false };
+    const wall = view.kind === 'siege' ? this.gateAt?.(view.at) ?? undefined : undefined;
+    const replay: Replay = { view, fighters, hit: 0, death: 0, advance: 0, heal: 0, gate: wall ? { x: wall.x, y: wall.y } : toWorld(view.at), wall, ended: false };
     this.replays.set(view.id, replay);
     this.catchUp(replay);
   }
@@ -209,10 +249,18 @@ export class BattlePlayer {
     }
   }
 
-  /** Where a battle's line-up is centred, and which way it faces: at a castle the fight is in front of the gate, on the road the attackers came along. */
-  private frame(view: BattleStartedView): { f: Vec; p: Vec; centre: Vec } {
+  /**
+   * Where a battle's line-up is centred (tiles), and which way it faces: at a castle in front of the gate in the wall, facing into the castle (the road's
+   * last stretch runs straight through that gate to the door); on the road the way the attackers came along.
+   */
+  private frame(view: BattleStartedView): { f: Vec; p: Vec; centre: Vec; gate: Vec | null } {
+    const wall = view.kind === 'siege' ? this.gateAt?.(view.at) : null;
+    if (wall) {
+      const f = { x: wall.inward, y: 0 }, gate = toTiles({ x: wall.x, y: wall.y });
+      return { f, p: { x: -f.y, y: f.x }, centre: { x: gate.x - f.x * GATE_OUT, y: gate.y }, gate };
+    }
     const f = normalise(view.facing);
-    return { f, p: { x: -f.y, y: f.x }, centre: view.kind === 'siege' ? { x: view.at.x - f.x * 1.6, y: view.at.y - f.y * 1.6 } : view.at };
+    return { f, p: { x: -f.y, y: f.x }, centre: view.kind === 'siege' ? { x: view.at.x - f.x * 1.6, y: view.at.y - f.y * 1.6 } : view.at, gate: null };
   }
 
   /** Sideways (tiles) where a side stands: at a gate with two besiegers they stand next to each other, the castle in the middle. */
@@ -222,8 +270,9 @@ export class BattlePlayer {
 
   /** Draws one side's soldiers into `fighters` (at their record indices). */
   private buildSide(view: BattleStartedView, side: BattleStartedView['sides'][number], s: number, fighters: (Fighter | null)[]): void {
-    const { f, p, centre } = this.frame(view);
+    const { f, p, centre, gate } = this.frame(view);
     const lateral = this.lateral(view, s);
+    const wall = gate ? this.gateAt?.(view.at) ?? undefined : undefined;
     const sign = s === 1 ? 1 : -1; // the castle stands in front of the centre, every attacker behind it
     // The side's rows, front to back (one unit type each): the first stands up front, the others behind it, one step further each.
     const rowKeys = [...new Set(side.soldiers.map((x) => x.row))].sort((p, q) => ROW_ORDER.indexOf(p) - ROW_ORDER.indexOf(q));
@@ -234,9 +283,16 @@ export class BattlePlayer {
       const along = sign * (depth + line * LINE);
       return toWorld({ x: centre.x + f.x * along + p.x * across, y: centre.y + f.y * along + p.y * across });
     };
+    // At a gate, the defenders who do not fight in front of it (shooters, catapults, monks, reserves) stand behind the wall, in lines along it.
+    let inDepth = IN_FIRST;
+    const inside = (k: number, n: number, depth: number): Point => {
+      const line = Math.floor(k / IN_PER_LINE), inLine = Math.min(IN_PER_LINE, n - line * IN_PER_LINE);
+      const across = ((k % IN_PER_LINE) - (inLine - 1) / 2) * IN_COL, along = depth + line * IN_LINE;
+      return toWorld({ x: gate!.x + f.x * along + p.x * across, y: gate!.y + f.y * along + p.y * across });
+    };
     const courtyard = view.kind === 'siege' && s === 1 ? this.courtyardOf(side.seat) : null;
     // The column that walked into the battle: its soldiers become the fighters (a soldier of the same kind first), so the armies do not vanish and reappear.
-    const column = courtyard ? null : [...(this.claimColumn?.(side.color, view.at) ?? [])];
+    const column = courtyard ? null : [...(this.claimColumn?.(side.color, gate ? centre : view.at) ?? [])];
     const take = (unit: string): Point | undefined => {
       if (!column || column.length === 0) return undefined;
       const i = column.findIndex((c) => c.kind === unit);
@@ -246,6 +302,8 @@ export class BattlePlayer {
     let drawn = 0;
     for (const { r, list } of groups) {
       const isFront = r === 0, behind = BACK + Math.max(0, r - 1) * ROW_STEP;
+      const groupIn = inDepth; // (where this group's lines behind the wall begin, if it stands there)
+      let usedIn = false;
       list.forEach((x, k) => {
         if (drawn >= MAX_DRAWN) { fighters[offset(view, s) + x.i] = null; return; }
         drawn++;
@@ -253,10 +311,21 @@ export class BattlePlayer {
         const ranged = STAYS_BACK.has(x.unitId);
         // Melee soldiers of the first ACTIVE_MELEE_ROWS rows fight (combat.meleeActiveRows): the second row closes in right behind the first.
         const second = !isFront && !ranged && r < ACTIVE_MELEE_ROWS;
-        const front = place(k, list.length, second ? FRONT_MEET + SECOND_GAP : ranged || !isFront ? FRONT_START : FRONT_MEET);
-        const start = place(k, list.length, isFront ? FRONT_START : behind);
-        const back = place(k, list.length, isFront ? BACK : behind);
-        const from = take(x.unitId);
+        let front = place(k, list.length, second ? FRONT_MEET + SECOND_GAP : ranged || !isFront ? FRONT_START : FRONT_MEET);
+        let start = place(k, list.length, isFront ? FRONT_START : behind);
+        let back = place(k, list.length, isFront ? BACK : behind);
+        if (wall && s === 1) {
+          if (ranged || !(isFront || second)) {
+            // behind the wall: a shooter stays there, a reserve walks out through the gate to the front when it steps forward
+            usedIn = true;
+            back = inside(k, list.length, groupIn);
+            start = back;
+            if (ranged) front = back;
+          } else if (second) start = front; // (the second row stands right behind the first, in front of the wall: it does not close in from behind it)
+        }
+        const taken = take(x.unitId);
+        // (an attacker's column stands outside the wall: a soldier of it drawn on the wall's line or behind it starts in front of it)
+        const from = taken && wall && s !== 1 ? this.keepOut({ side: s, wall } as Fighter, taken) : taken;
         const at = courtyard ?? from ?? (isFront ? start : back);
         let key = colorKey(side.color, this.ownColor, look.run);
         if (!this.scene.textures.exists(key)) key = colorKey(side.color, this.ownColor, LOOK.kilicli.run); // (never the black square)
@@ -264,10 +333,11 @@ export class BattlePlayer {
         const faceLeft = sign > 0 ? f.x > 0 : f.x < 0;
         sprite.setFlipX(faceLeft).setDepth(at.y).setData('replay', view.id);
         playRandom(sprite, key);
-        const fighter: Fighter = { sprite, side: s, unit: x.unitId, ranged, front, start, back, inFront: isFront || second, dead: false, from, color: side.color, faceLeft };
+        const fighter: Fighter = { sprite, side: s, unit: x.unitId, ranged, front, start, back, inFront: isFront || second, dead: false, from, color: side.color, faceLeft, wall };
         fighters[offset(view, s) + x.i] = fighter;
-        if (courtyard) this.walk(fighter, isFront ? start : back, 1.6); // down from the courtyard to the gate
+        if (courtyard) this.walk(fighter, (isFront || second) && !ranged ? start : back, 1.6 / Math.max(1, this.clock().speed)); // down from the courtyard (and out through the gate) to its place, there before the first blow at any speed
       });
+      if (usedIn) inDepth = groupIn + (Math.ceil(list.length / IN_PER_LINE) - 1) * IN_LINE + IN_LINE + IN_GAP;
     }
   }
 
@@ -384,6 +454,8 @@ export class BattlePlayer {
   private strike(r: Replay, attacker: number, target: number, speed: number): void {
     const a = r.fighters[attacker], b = r.fighters[target];
     if (!a || a.dead || !a.sprite.active) return;
+    // a blow that comes before its target got to its place (a battle joined late, or at high speed several blows in one frame): it is there now
+    for (const f of [a, b]) if (f?.goal && !f.dead && f.sprite.active) { this.scene.tweens.killTweensOf(f.sprite); f.sprite.setPosition(f.goal.x, f.goal.y).setDepth(f.goal.y).setFlipX(f.faceLeft); f.goal = undefined; f.hurt = false; }
     // It faces its target at every blow (straight above or below it: towards the enemy line, never with its back to it).
     const face = () => { const dx = b ? b.sprite.x - a.sprite.x : 0; a.sprite.setFlipX(b && Math.abs(dx) > 3 ? dx < 0 : a.faceLeft); };
     face();
@@ -396,15 +468,16 @@ export class BattlePlayer {
         const to = this.freeSpotNear(r, a, b, dx / d, dy / d, MELEE_STAND_OFF * tile);
         a.front = { ...to }; a.start = { ...to }; a.back = { ...to }; a.inFront = true; a.from = undefined;
         // a quick dash (the blow plays on the way and lands as it gets there); its place in the line is there from now on
-        this.scene.tweens.killTweensOf(a.sprite);
-        this.scene.tweens.add({ targets: a.sprite, x: to.x, y: to.y, duration: Math.max(60, 220 / speed), onUpdate: () => { if (a.sprite.active) a.sprite.setDepth(a.sprite.y); } });
+        this.scene.tweens.killTweensOf(a.sprite); a.hurt = false; // (its squash ends with it)
+        this.along(a.sprite, this.via(a, { x: a.sprite.x, y: a.sprite.y }, to), Math.max(60, 220 / speed), () => {});
         moved = true; ax = to.x; ay = to.y;
         a.sprite.setFlipX(Math.abs(b.sprite.x - to.x) > 3 ? b.sprite.x < to.x : a.faceLeft);
       }
     }
     this.strikes.push({ battle: r.view.id, at: performance.now(), ai: attacker, ti: target, unit: a.unit, side: a.side, ranged: a.ranged, ax, ay,
       bx: b?.sprite.active ? b.sprite.x : null, by: b?.sprite.active ? b.sprite.y : null, faceLeft: a.sprite.flipX, targetDead: !!b && (b.dead || !b.sprite.active),
-      dist: b?.sprite.active ? Math.hypot(b.sprite.x - ax, b.sprite.y - ay) / this.tilePx() : null, moved });
+      dist: b?.sprite.active ? Math.hypot(b.sprite.x - ax, b.sprite.y - ay) / this.tilePx() : null, moved,
+      bWalking: b ? this.scene.tweens.isTweening(b.sprite) : undefined, bInFront: b?.inFront, bFront: b ? { ...b.front } : undefined, bBack: b ? { ...b.back } : undefined, bUnit: b?.unit });
     if (this.strikes.length > 4000) this.strikes.splice(0, 1000);
     const look = LOOK[a.unit] ?? LOOK.kilicli;
     sfx.play(a.unit === 'mancinik' ? 'catapult' : a.ranged ? 'arrow' : look.attack ? 'sword' : 'shield', this.loudness(a.sprite.x, a.sprite.y));
@@ -490,13 +563,33 @@ export class BattlePlayer {
 
   /** A place round <paramref name="b"/> (at `dist` px) for <paramref name="a"/> to stand in: of a few spots on the side it comes from, the one furthest from everybody else. */
   private freeSpotNear(r: Replay, a: Fighter, b: Fighter, ux: number, uy: number, dist: number): Point {
-    let best: Point = { x: b.sprite.x + ux * dist, y: b.sprite.y + uy * dist }, bestRoom = -1;
+    // (an attacker at a gate stays outside the wall: a spot behind it is moved out in front of it, level with the foe it strikes over the wall)
+    const keep = (q: Point): Point => this.keepOut(a, q);
+    let best: Point = keep({ x: b.sprite.x + ux * dist, y: b.sprite.y + uy * dist }), bestRoom = -1;
+    const straight = { x: b.sprite.x + ux * dist, y: b.sprite.y + uy * dist };
+    if (best.x !== straight.x || best.y !== straight.y) {
+      // its foe is behind the wall: it strikes over the wall from in front of it, at the free spot along the wall nearest its foe
+      const others = r.fighters.filter((f): f is Fighter => !!f && f !== a && !f.dead && f.sprite.active)
+        .map((f) => (this.scene.tweens.isTweening(f.sprite) && f.inFront && !f.ranged ? f.front : { x: f.sprite.x, y: f.sprite.y }));
+      const tile = this.tilePx(), roomOf = (q: Point) => Math.min(Infinity, ...others.map((o) => Math.hypot(o.x - q.x, o.y - q.y)));
+      // (within a blow's reach of it: the first spot with room for one more, along the wall or a rank or two out from it; else the roomiest)
+      let pick = best, pickRoom = -1;
+      const outward = -(a.wall?.inward ?? 0);
+      for (const rank of [0, 1, 2]) for (let k = 0; k <= 12; k++) for (const sgn of k === 0 ? [1] : [1, -1]) {
+        const q = keep({ x: best.x + outward * rank * WALL_SPOT * tile, y: best.y + sgn * k * WALL_SPOT * tile + (rank % 2) * WALL_SPOT * tile * 0.5 });
+        if (Math.hypot(q.x - b.sprite.x, q.y - b.sprite.y) > (MELEE_REACH - 0.05) * tile) continue;
+        const room = roomOf(q);
+        if (room >= WALL_SPOT * tile) return q;
+        if (room > pickRoom) { pick = q; pickRoom = room; }
+      }
+      return pick;
+    }
     // where everybody else is, or is going (one that is running somewhere already stands there as far as the others are concerned)
     const others = r.fighters.filter((f): f is Fighter => !!f && f !== a && !f.dead && f.sprite.active)
       .map((f) => (this.scene.tweens.isTweening(f.sprite) && f.inFront && !f.ranged ? f.front : { x: f.sprite.x, y: f.sprite.y }));
     for (const ring of [1, 1.7]) for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2]) {
       const c = Math.cos(turn), s = Math.sin(turn), vx = ux * c - uy * s, vy = ux * s + uy * c;
-      const p = { x: b.sprite.x + vx * dist * ring, y: b.sprite.y + vy * dist * ring };
+      const p = keep({ x: b.sprite.x + vx * dist * ring, y: b.sprite.y + vy * dist * ring });
       let room = Infinity;
       for (const o of others) room = Math.min(room, Math.hypot(o.x - p.x, o.y - p.y));
       if (room > bestRoom + 6) { bestRoom = room; best = p; } // (the nearer the straight line the better, unless another spot is clearly freer)
@@ -557,13 +650,49 @@ export class BattlePlayer {
   private walk(f: Fighter, to: Point, seconds: number): void {
     const sprite = f.sprite;
     this.scene.tweens.killTweensOf(sprite);
-    if (Math.abs(to.x - sprite.x) > 2) sprite.setFlipX(to.x < sprite.x);
-    this.scene.tweens.add({
-      targets: sprite, x: to.x, y: to.y, duration: Math.max(50, seconds * 1000),
-      onUpdate: () => { if (sprite.active) sprite.setDepth(sprite.y); },
-      // there it turns to the enemy again and stands in its idle pose (not a frozen frame of the walk, its back to the fight)
-      onComplete: () => { if (!sprite.active || f.dead) return; sprite.setFlipX(f.faceLeft); this.idle(f); },
-    });
+    f.goal = { ...to };
+    // there it turns to the enemy again and stands in its idle pose (not a frozen frame of the walk, its back to the fight)
+    this.along(sprite, this.via(f, { x: sprite.x, y: sprite.y }, to), Math.max(50, seconds * 1000), () => { f.goal = undefined; if (!sprite.active || f.dead) return; sprite.setFlipX(f.faceLeft); this.idle(f); });
+  }
+
+  /** Walks a sprite through the points in turn, in `ms` altogether (each stretch takes its share by length), facing the way it goes. */
+  private along(sprite: Phaser.GameObjects.Sprite, pts: Point[], ms: number, done: () => void): void {
+    let total = 0, at = { x: sprite.x, y: sprite.y };
+    for (const q of pts) { total += Math.hypot(q.x - at.x, q.y - at.y); at = q; }
+    const leg = (i: number) => {
+      if (!sprite.active) return;
+      if (i >= pts.length) { done(); return; }
+      const q = pts[i], len = Math.hypot(q.x - sprite.x, q.y - sprite.y);
+      if (Math.abs(q.x - sprite.x) > 2) sprite.setFlipX(q.x < sprite.x);
+      this.scene.tweens.add({
+        targets: sprite, x: q.x, y: q.y, duration: Math.max(16, total > 0 ? (ms * len) / total : ms),
+        onUpdate: () => { if (sprite.active) sprite.setDepth(sprite.y); },
+        onComplete: () => leg(i + 1),
+      });
+    };
+    leg(0);
+  }
+
+  /**
+   * The way from `a` to `b` (scene px) for a fighter at a siege: a defender going from behind the wall to in front of it (or back) goes through the
+   * gate; anything else straight there. An attacker's way never ends behind the wall (see keepOut).
+   */
+  private via(f: Fighter, a: Point, b: Point): Point[] {
+    const w = f.wall;
+    if (!w) return [b];
+    if (f.side !== 1) return [this.keepOut(f, b)];
+    const tile = this.tilePx(), inA = (a.x - w.x) * w.inward > 0, inB = (b.x - w.x) * w.inward > 0;
+    if (inA === inB) return [b];
+    const inner = { x: w.x + w.inward * GATE_IN_STEP * tile, y: w.y }, outer = { x: w.x - w.inward * GATE_OUT_STEP * tile, y: w.y };
+    return inA ? [inner, outer, b] : [outer, inner, b];
+  }
+
+  /** An attacker at a gate stays in front of the wall until the battle is over: a place on or behind the wall's line is moved out in front of it. */
+  private keepOut(f: Fighter, q: Point): Point {
+    const w = f.wall;
+    if (!w || f.side === 1) return q;
+    const limit = w.x - w.inward * KEEP_OUT * this.tilePx();
+    return (q.x - limit) * w.inward > 0 ? { x: limit, y: q.y } : q;
   }
 }
 

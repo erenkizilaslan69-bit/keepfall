@@ -48,6 +48,13 @@ const PAN_SPEED = 900; // px per second at zoom 1 (keyboard)
 /** Trees this close (tiles) to a battle turn see-through so the fighting stays visible. */
 const BATTLE_CLEARING = 4;
 const TREE_FADED_ALPHA = 0.3;
+/** A siege is drawn this far (tiles) outside the gate in the wall (BattlePlayer's GATE_OUT): the battle cloud of one we do not replay stands there too. */
+const SIEGE_OUT = 1.9;
+/** Somebody else's column that reaches a castle's gate stands this far (tiles) outside the wall's line until its battle begins (see holdOutside): where its
+ *  road turns off the road along the wall into the gate. */
+const HOLD_OUT = 0.55;
+/** Our soldiers go to the gate when an enemy column is this close (tiles) to it, and stand this far (tiles) behind the wall's line there. */
+const MUSTER_RADIUS = 7, MUSTER_IN = 1.5;
 const DEPTH_WATER = -100_000, DEPTH_GROUND = -90_000, DEPTH_ROAD = -80_000;
 
 // Tilemap_color1: the flat grass island is the 3×3 block in the top-left of the sheet (9 tiles per row).
@@ -201,16 +208,23 @@ export class WorldScene extends Phaser.Scene {
       const o = toWorld(r.origin), east = r.corner === 'northWest' || r.corner === 'southWest', inset = 40;
       return { x: o.x + (east ? 4 : 4 + inset), y: o.y + 24, w: 16 * TILE - 8 - inset, h: 12 * TILE - 32 };
     }));
-    this.movers.inReplay = (at) => this.battles?.active.some((b) => Math.hypot(b.at.x - at.x, b.at.y - at.y) < 2.5) ?? false;
+    // (a column held at a gate is hidden only by a siege it fights in: one that comes to join it is seen waiting until it joins)
+    this.movers.inReplay = (at, color) => this.battles?.active.some((b) => { const c = this.battles.drawnAt(b); return Math.hypot(c.x - at.x, c.y - at.y) < 2.5 && (b.kind !== 'siege' || b.sides.some((x) => x.color === color)); }) ?? false;
+    this.movers.hold = (color, at, heading) => this.holdOutside(color, at, heading);
     this.movers.blocked = (p, from) => this.blockedAt(p, from);
     // (our own gate, for the phantom army that reaches it and fades: Movers.dissolve)
-    this.movers.atOwnGate = (tile) => { const g = this.layout.regions.find((r) => r.seat === this.mySeat)?.gate; return !!g && Math.hypot(tile.x - g.x, tile.y - g.y) < 2.2; };
+    this.movers.atOwnGate = (tile) => {
+      const g = this.layout.regions.find((r) => r.seat === this.mySeat)?.gate, w = this.walls.get(this.mySeat)?.gate();
+      const held = w ? toTiles({ x: w.x - w.inward * HOLD_OUT * TILE, y: w.y }) : null; // (a column is held there, outside the wall: see holdOutside)
+      return (!!g && Math.hypot(tile.x - g.x, tile.y - g.y) < 2.2) || (!!held && Math.hypot(tile.x - held.x, tile.y - held.y) < 3);
+    };
     this.fog = new Fog(this, this.layout.size, WATER_FAR);
     this.fx = new Effects(this);
     this.movers.setEffects(this.fx);
     this.chimneys = new Chimneys(this);
     this.battles = new BattlePlayer(this, this.color, () => this.gameNow(), (seat) => this.courtyardOf(seat), this.fx);
     this.battles.claimColumn = (color, at) => this.movers.claimColumn(color, at);
+    this.battles.gateAt = (at) => this.siegeGate(at);
     this.battles.onSiege = (seat, progress, wins, done) => this.siegeFx(seat, progress, wins, done);
     if (import.meta.env.DEV && !location.search.includes('nodebug')) {
       setTraceClock(() => this.gameNow().now);
@@ -270,7 +284,7 @@ export class WorldScene extends Phaser.Scene {
     }
     for (const b of state.battles) {
       if (!shown.has(b.id) || this.markers.has(b.id)) continue;
-      const p = toWorld(b.at);
+      const p = toWorld(this.battleSpot(b.at));
       const dust = this.add.sprite(p.x, p.y, 'dust').setScale(3).setDepth(p.y).setAlpha(0.9);
       dust.play('dust');
       this.labels.set(`battle:${b.id}`, { x: p.x, y: p.y - 46, html: sign(`<i class="ico ico-sword"></i><b>${t('Savaş')}</b>`, 'wl-fight') });
@@ -292,6 +306,23 @@ export class WorldScene extends Phaser.Scene {
 
   private auditIn = 1;
   private auditReported = new Set<string>();
+  private musterIn = 0;
+
+  /**
+   * An enemy army at our gate (held outside it, or near it on the road), or our gate besieged: our soldiers leave the fire and line up behind the gate
+   * (the replay's defenders then come out from there); when it is gone, they go back to the fire. Four times a second; only what we see.
+   */
+  private musterAtGate(dt: number): void {
+    this.musterIn -= dt;
+    if (this.musterIn > 0 || this.spectating) return;
+    this.musterIn = 0.25;
+    const w = this.walls.get(this.mySeat), fell = this.ownFallen === true;
+    if (!w || fell) { this.soldiers.muster(null); return; }
+    const g = w.gate();
+    const outside = toTiles({ x: g.x - g.inward * HOLD_OUT * TILE, y: g.y });
+    const threat = this.movers.armyNear(outside, MUSTER_RADIUS, this.color) || this.battles.active.some((b) => b.kind === 'siege' && b.sides[1]?.seat === this.mySeat);
+    this.soldiers.muster(threat ? { x: g.x + g.inward * MUSTER_IN * TILE, y: g.y, inward: g.inward } : null);
+  }
 
   /** Once a second: one army, one drawing. A doubled or stray column is reported once (and shows in the dev console). */
   private auditMovers(dt: number): void {
@@ -311,12 +342,62 @@ export class WorldScene extends Phaser.Scene {
     return { now: elapsed + Math.min(((performance.now() - at) / 1000) * speed, 1.5 * speed), speed };
   }
 
-  /** Where a player's soldiers stand at home (scene pixels). */
+  /** Where a player's soldiers come down from to a siege (scene pixels): ours from round the camp fire, or from behind the gate when they have gone there to meet an enemy. */
   private courtyardOf(seat: number): { x: number; y: number } | null {
     const region = this.layout.regions.find((r) => r.seat === seat);
     if (!region) return null;
+    if (seat === this.mySeat && this.soldiers.mustered) return this.soldiers.mustered;
+    // (somebody else's soldiers at home are not shown: theirs come out from just behind their gate)
+    const w = seat === this.mySeat ? null : this.walls.get(seat)?.gate();
+    if (w) return { x: w.x + w.inward * MUSTER_IN * TILE, y: w.y };
     const o = toWorld(region.origin);
     return { x: o.x + CAMP.x, y: o.y + CAMP.y };
+  }
+
+  /**
+   * The gate in the wall of the castle whose door is at `at` (tiles): a siege there is drawn at it (the server's battle is at the door, in the yard;
+   * the rule and the timing stay the server's). Null when `at` is no castle's door.
+   */
+  siegeGate(at: Vec): { x: number; y: number; inward: number; half: number } | null {
+    for (const r of this.layout.regions) {
+      if (r.seat === null || Math.hypot(r.gate.x - at.x, r.gate.y - at.y) > 0.5) continue;
+      return this.walls.get(r.seat)?.gate() ?? null;
+    }
+    return null;
+  }
+
+  /** Where a battle at `at` (tiles) is shown: a siege in front of the gate in the wall, any other where it is. */
+  private battleSpot(at: Vec): Vec {
+    const w = this.siegeGate(at);
+    return w ? toTiles({ x: w.x - w.inward * SIEGE_OUT * TILE, y: w.y }) : at;
+  }
+
+  /**
+   * Somebody else's army column does not walk into a castle's yard (cosmetic: the server walks it to the castle's door, where the battle is): while
+   * the castle stands, a column on the last stretch of road to its gate, or inside the wall, is held outside the gate (it stands there until the
+   * battle begins, and a column leaving the door after one appears there). A castle that fell is open. Null: not held.
+   */
+  private holdOutside(color: PlayerColor, at: Vec, heading: Vec): { at: Vec; out: Vec } | null {
+    const p = toWorld(at);
+    for (const r of this.layout.regions) {
+      if (r.seat === null || r.color === color) continue;
+      const wall = this.walls.get(r.seat);
+      if (!wall || wall.isFallen) continue;
+      const g = wall.gate(), box = wall.inside();
+      const s = ((p.x - g.x) * g.inward) / TILE; // tiles inside the wall's line (negative: outside it)
+      const inYard = s > 0 && p.x > box.left && p.x < box.right && p.y > box.top && p.y < box.bottom;
+      const approach = s > -HOLD_OUT && s <= 0 && Math.abs(p.y - g.y) < 0.6 * TILE && Math.abs(heading.x) > 0.7;
+      if (inYard || approach) return { at: toTiles({ x: g.x - g.inward * HOLD_OUT * TILE, y: g.y }), out: { x: -g.inward, y: 0 } };
+    }
+    return null;
+  }
+
+  /** Development (battle-check): the gate and yard of every castle's wall (scene px), and whether it fell. */
+  debugWalls(): { seat: number; color: PlayerColor | null; gate: { x: number; y: number; inward: number; half: number }; inside: { left: number; right: number; top: number; bottom: number }; fallen: boolean }[] {
+    return this.layout.regions.filter((r) => r.seat !== null && this.walls.has(r.seat)).map((r) => {
+      const w = this.walls.get(r.seat!)!;
+      return { seat: r.seat!, color: r.color, gate: w.gate(), inside: w.inside(), fallen: w.isFallen };
+    });
   }
 
   /** Players who fell: their castle greys out. */
@@ -631,6 +712,7 @@ export class WorldScene extends Phaser.Scene {
     guarded('scene-update', () => { for (const r of this.regions.values()) r.update(dt); }, 'regions');
     guarded('scene-update', () => this.movers.update(dt), 'movers');
     guarded('scene-update', () => this.auditMovers(dt), 'audit');
+    guarded('scene-update', () => this.musterAtGate(dt), 'muster');
     if (this.debug) guarded('scene-update', () => this.debug!.update(dt), 'debug');
     guarded('scene-update', () => this.battles.update(), 'battles');
     guarded('scene-update', () => this.onFrame(), 'onFrame');
@@ -777,7 +859,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Trees near any battle we can see fade out, and come back when it is over. */
   private clearTreesAroundBattles(dt: number): void {
-    const spots = [...(this.map?.battles.map((b) => b.at) ?? []), ...this.battles.active.map((b) => b.at)];
+    const spots = [...(this.map?.battles.map((b) => this.battleSpot(b.at)) ?? []), ...this.battles.active.map((b) => this.battles.drawnAt(b))];
     const k = Math.min(1, dt * 8);
     // The ground round a place we have found is cleared of trees (and trees near a battle turn see-through).
     const sites = this.sites?.tiles() ?? [];

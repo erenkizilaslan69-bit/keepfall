@@ -78,10 +78,22 @@ export class WallRing {
     g.destroy();
   }
 
-  /** Where the siege is fought: just outside the gate in the side wall (scene pixels). */
-  gatePoint(): Point {
-    return { x: this.origin.x + (this.gateOnEast ? REGION_W - 24 : 24), y: this.origin.y + GATE_Y };
+  /**
+   * The gate in the side wall, where a siege is fought (scene pixels): the middle of the opening on the wall's line, and which way (x, -1 or 1) is
+   * into the castle. `half`: half the opening's height; `body`: how far in from the line the wall's stone reaches (with a soldier's half width).
+   */
+  gate(): { x: number; y: number; inward: number; half: number; body: number } {
+    const east = this.gateOnEast;
+    return { x: this.origin.x + (east ? REGION_W - 4 - GATE_SIDE_INSET : 4 + GATE_SIDE_INSET), y: this.origin.y + GATE_Y, inward: east ? -1 : 1, half: GATE_HALF, body: 56 };
   }
+
+  /** The yard inside the wall (scene px), its stone included: a point in here is on the wall or behind it. */
+  inside(): { left: number; right: number; top: number; bottom: number } {
+    const east = this.gateOnEast, o = this.origin;
+    return { left: o.x + 4 + (east ? 0 : GATE_SIDE_INSET), right: o.x + REGION_W - 4 - (east ? GATE_SIDE_INSET : 0), top: o.y + 4, bottom: o.y + REGION_H - 4 };
+  }
+
+  get isFallen(): boolean { return this.fallen; }
 
   /** The castle has fallen: the wall greys out, the towers are gone (with dust). */
   /**
