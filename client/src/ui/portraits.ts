@@ -41,12 +41,16 @@ export function pixelStep(fit: number): number {
   return fit >= 1 ? Math.floor(fit + 1e-6) : fit;
 }
 
-/** The canvas draws in device pixels, as big as it is shown (no stretching by CSS); 0 when it is not on screen. */
+/**
+ * The canvas draws in device pixels, as big as it is laid out (no stretching by CSS); false when it is not on screen. Its LAYOUT size (clientWidth/Height),
+ * never getBoundingClientRect: on a deck card that is turning over, the bounding box is the 3D projection (narrower, taller), and a canvas sized from
+ * it grew the card's art box with every turn (its own pixel size gives an auto height) until the unit was drawn far below the card: an empty card.
+ */
 function fitCanvas(canvas: HTMLCanvasElement): boolean {
-  const r = canvas.getBoundingClientRect();
-  if (r.width < 1 || r.height < 1) return false;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (w < 1 || h < 1 || !canvas.isConnected) return false;
   const dpr = window.devicePixelRatio || 1;
-  const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   return true;
 }

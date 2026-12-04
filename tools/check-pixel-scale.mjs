@@ -17,6 +17,11 @@ const MEASURE = `JSON.stringify((() => {
   const left = Math.min(...cards.map((r) => r.left)) - grid.left, right = grid.right - Math.max(...cards.map((r) => r.right));
   return { canv, imgs, card: [Math.round(cards[0].width), Math.round(cards[0].height)], centred: Math.abs(left - right) <= 2, u: Number(getComputedStyle(document.documentElement).getPropertyValue('--u')) };
 })())`;
+// each card's portrait: how many pixels it painted, and whether the canvas still has the size of its box (a canvas that grew with the card's turn draws the unit off the card)
+const DRAWN = `JSON.stringify([...document.querySelectorAll('.ucard')].map((c) => { const cv = c.querySelector('canvas'); const box = cv.parentElement; const g = cv.getContext('2d');
+  const d = g.getImageData(0, 0, cv.width, cv.height).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) ink++;
+  const dpr = devicePixelRatio; const inBox = Math.abs(cv.width - Math.round(box.clientWidth * dpr)) <= 2 && Math.abs(cv.height - Math.round(box.clientHeight * dpr)) <= 2 && box.clientHeight < 400;
+  return { unit: c.dataset.unit, ink, inBox, size: cv.width + 'x' + cv.height, box: box.clientWidth + 'x' + box.clientHeight }; }))`;
 const whole = (k) => k < 1 || Math.abs(k - Math.round(k)) < 1e-6;
 for (const [w, h] of SIZES) {
   const b = await launch({ width: w, height: h, init: `try{localStorage.setItem('keepfall_lang','tr');localStorage.setItem('keepfall_tutorial_done','true');localStorage.setItem('keepfall_tutorial_seen','true');localStorage.setItem('keepfall.matches','12')}catch(e){}` });
@@ -30,6 +35,14 @@ for (const [w, h] of SIZES) {
     check(`${w}x${h} lobby: the portraits draw in device pixels (no CSS stretch)`, m.canv.every((c) => Math.abs(c.w - c.cw) <= 1 && Math.abs(c.h - c.ch) <= 1));
     const capW = Math.max(160, 145 * m.u), capH = Math.max(233, 211 * m.u);
     check(`${w}x${h} lobby: the cards stay under their ceiling and are centred`, m.card[0] <= capW + 1 && m.card[1] <= capH + 1 && m.centred, `card ${m.card.join('x')}, ceiling ${Math.round(capW)}x${Math.round(capH)}`);
+    // every card has its unit drawn (not an empty canvas), in the middle of its box, and still after it is turned over and back (all seven units)
+    const drawn = JSON.parse(await b.js(DRAWN));
+    check(`${w}x${h} lobby: all ${drawn.length} cards have their unit drawn, in the box`, drawn.length >= 7 && drawn.every((d) => d.ink > 300 && d.inBox), JSON.stringify(drawn.filter((d) => !(d.ink > 300 && d.inBox))));
+    await b.js(`(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); for (const c of document.querySelectorAll('.ucard')) { c.querySelector('.front [data-a=flip]').click(); await w(150); }
+      await w(900); for (const c of document.querySelectorAll('.ucard')) { c.querySelector('.back [data-a=flip]').click(); await w(150); } await w(1200);
+      for (const c of document.querySelectorAll('.ucard')) { c.querySelector('.front [data-a=flip]').click(); c.querySelector('.back [data-a=flip]').click(); } await w(1500); return 1; })()`);
+    const after = JSON.parse(await b.js(DRAWN));
+    check(`${w}x${h} lobby: after turning every card over and back the units are still drawn`, after.length >= 7 && after.every((d) => d.ink > 300 && d.inBox), JSON.stringify(after.filter((d) => !(d.ink > 300 && d.inBox))));
   } finally { b.close(); }
 }
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
