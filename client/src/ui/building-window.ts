@@ -147,8 +147,11 @@ export class BuildingWin extends Win {
       line.querySelector<HTMLElement>('.fill')!.style.width = `${i === 0 ? (100 * o.progress) / o.buildSeconds : 0}%`;
       before += left[i];
       const eta = line.querySelector<HTMLElement>('[data-f="eta"]')!;
+      // the bar alone says how far the first order is; the seconds left are only a tip (on the line, under the pointer); the others just wait
       const secs = rate > 0 ? t('{0} sn', Math.max(1, Math.ceil(before / rate))) : '';
-      eta.textContent = i === 0 ? secs : secs ? `${t('bekliyor')} · ${secs}` : t('bekliyor');
+      eta.textContent = i === 0 ? '' : t('bekliyor');
+      const tip = secs; // ("{0} sn": already in every language)
+      if (line.title !== tip) line.title = tip;
     });
   }
 
