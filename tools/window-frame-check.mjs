@@ -9,7 +9,7 @@ const b = await launch({ width: W, height: H, init: `try{localStorage.setItem('k
 let fail = 0;
 try {
   await b.goto(`${URL}/?nodebug=1`);
-  await b.waitFor('!!window.keepfallNet', 30);
+  await b.waitFor("window.keepfallNet?.hub?.state === 'Connected'", 30);
   await b.js(`(async () => { const n = window.keepfallNet; await n.createRoom('W'); await n.addBot('easy'); await n.setReady(true); await n.startMatch(); return 1; })()`);
   if (!await b.waitFor('!!window.keepfallScene?.ready', 90)) throw new Error('the map did not open');
   await sleep(4000);
@@ -42,12 +42,13 @@ try {
   const allowed = Math.ceil(opened.secs / 0.5) + 2;
   if (opened.readFrames > allowed) { console.log(`FAIL ${opened.readFrames} of ${opened.frames} frames read the layout in ${opened.secs} s with a window open (at most ${allowed}: the page is laid out again on every frame)`); fail++; }
   else console.log(`PASS ${opened.readFrames} of ${opened.frames} frames read the layout in ${opened.secs} s with a window open (at most ${allowed})`);
-  // the window still follows its target: after the camera moved it has moved too, to where a full measure puts it
+  // the window still follows its target: after the camera moved it has moved too, to where a full measure puts it (checked after the half-second re-measure:
+  // something that appeared meanwhile, a report tag, is avoided from then on)
   const follow = await b.js(`(async () => { const s = window.keepfallScene, ui = window.keepfallUi; const el = ui.windows.element; if (!el) return 'no window';
     const cam = s.cameras.main, wait = () => new Promise((r) => setTimeout(r, 300));
     const a = s.anchorOf({ kind: 'castle' }); cam.scrollX += (a.x - innerWidth * 0.25) / cam.zoom; cam.scrollY += (a.y - innerHeight * 0.55) / cam.zoom; await wait();
-    const x1 = el.getBoundingClientRect().left; cam.scrollX -= 100 / cam.zoom; await wait(); const x2 = el.getBoundingClientRect().left;
-    ui.windows.reposition(true); const x3 = el.getBoundingClientRect().left; return JSON.stringify({ moved: Math.round(x2 - x1), off: Math.round(x3 - x2) }); })()`);
+    const x1 = el.getBoundingClientRect().left; cam.scrollX -= 100 / cam.zoom; await wait(); await wait(); await wait(); const x2 = el.getBoundingClientRect().left;
+    const m0 = JSON.stringify(ui.windows.m); ui.windows.reposition(true); const x3 = el.getBoundingClientRect().left; return JSON.stringify({ moved: Math.round(x2 - x1), off: Math.round(x3 - x2), m0, m1: JSON.stringify(ui.windows.m) }); })()`);
   const f = JSON.parse(follow.startsWith('{') ? follow : '{}');
   if (!(Math.abs(f.moved) >= 50 && Math.abs(f.off) <= 1)) { console.log(`FAIL the window does not follow the map (${follow})`); fail++; }
   else console.log(`PASS the window follows the map (moved ${f.moved} px, ${f.off} px from a full measure)`);

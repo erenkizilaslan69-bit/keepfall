@@ -14,7 +14,7 @@ const b = await launch({ width: W, height: H, init: `try{localStorage.setItem('k
 let fail = 0;
 try {
   await b.goto(`${URL}/?nodebug=1`);
-  await b.waitFor('!!window.keepfallNet', 30);
+  await b.waitFor("window.keepfallNet?.hub?.state === 'Connected'", 30);
   await b.js(`(async () => { const n = window.keepfallNet; await n.createRoom('F'); for (const l of ['easy', 'easy', 'easy']) await n.addBot(l); await n.setReady(true); await n.startMatch(); return 1; })()`);
   if (!await b.waitFor('!!window.keepfallScene?.ready', 90)) throw new Error('the map did not open');
   await sleep(10000); // (the clouds part, the background decoding runs)
