@@ -108,9 +108,19 @@ export class Soldiers {
     if (arming > 0) rows.push(`<span><i class="ico ico-sword"></i> ${t('Kuşanıyor')} <b>${arming}</b></span>`);
     for (const id of this.blocks.keys()) this.labels.remove(`soldiers:${this.key}${id}`);
     this.labels.remove(`arming:${this.key}`);
+    // The sign stands over the soldiers themselves (the middle of the groups, just above the highest head), not over the fire: with two or
+    // three groups round the fire the old place over its middle was empty ground, the sign hung there next to the flames.
+    // (over the group furthest back, the head of the camp: the middle of all of them is the fire itself when they stand on either side of it)
+    let signAt = { x: CAMP.x + this.off.x, y: CAMP.y - CAMP.ry - 72 + this.off.y }, best = Infinity;
+    for (const sprites of this.blocks.values()) {
+      const live = sprites.filter((sp) => sp.active);
+      if (!live.length) continue;
+      const top = Math.min(...live.map((sp) => sp.y - sp.displayHeight * 0.36));
+      if (top < best) { best = top; signAt = { x: live.reduce((a, sp) => a + sp.x, 0) / live.length, y: top - 4 }; }
+    }
     if (rows.length > 0)
       this.labels.set(`camp:${this.key}`, {
-        x: CAMP.x + this.off.x, y: CAMP.y - CAMP.ry - 72 + this.off.y, anchor: 'bottom', minZoom: 0.6, cls: 'wl-small',
+        x: signAt.x, y: signAt.y, anchor: 'bottom', minZoom: 0.6, cls: 'wl-small',
         html: `<div class="wl-sign camp-sign">${rows.join('')}</div>`,
       });
     else this.labels.remove(`camp:${this.key}`);

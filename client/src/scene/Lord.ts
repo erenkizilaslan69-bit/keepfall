@@ -37,6 +37,8 @@ export class Lord {
   private waitUntil = 0;
   private next = 0;
   private lookingAround = false;
+  /** While he fights: where the nearest enemy at his gate stands (world px), so that he swings his mace at it and not with his back to it. */
+  private foe: (() => Point | null) | null = null;
   private readonly onUpdate: (time: number, delta: number) => void;
 
   /** <paramref name="off"/>: where this castle's corner is; <paramref name="k"/> gives the sheet key in the owner's colour. */
@@ -51,7 +53,8 @@ export class Lord {
   }
 
   /** The castle is under siege (true) or the siege is over (false): he goes back to the gate and fights, or goes back to his rounds. */
-  fight(on: boolean): void {
+  fight(on: boolean, foe: (() => Point | null) | null = null): void {
+    if (on) this.foe = foe;
     if (this.fallen || on === this.besieged || !this.sprite.active) return;
     this.besieged = on;
     if (on) { this.path = this.wayTo(SPOT); this.setMode(this.path.length ? 'hurry' : 'fight'); }
@@ -103,7 +106,7 @@ export class Lord {
       }
       return;
     }
-    if (this.mode === 'fight') return;
+    if (this.mode === 'fight') { this.faceFoe(); return; }
     if (this.mode === 'stand') {
       if (this.besieged || time < this.waitUntil) return;
       // set off on the next stop of the rounds, or home to the gate
@@ -127,7 +130,7 @@ export class Lord {
     }
     this.place(true);
     if (!this.path.length) {
-      if (this.mode === 'hurry') { this.pos = { ...SPOT }; this.place(false); this.sprite.setFlipX(true); this.setMode('fight'); return; }
+      if (this.mode === 'hurry') { this.pos = { ...SPOT }; this.place(false); this.sprite.setFlipX(true); this.faceFoe(); this.setMode('fight'); return; }
       // arrived: at a building he stands and looks over the work for a while; at the gate he rests longer
       const atGate = Math.hypot(this.pos.x - HOME.x, this.pos.y - HOME.y) < 24;
       this.sprite.setFlipX(this.pos.x > 512 ? true : false);
@@ -135,6 +138,22 @@ export class Lord {
       this.waitUntil = time + (atGate ? 5000 : 3200) + Math.random() * 2200;
       if (!atGate && this.lookingAround) this.lookingAround = false;
     }
+  }
+
+  /** In the fight he turns to the nearest enemy (the sheet faces right; flipped it faces left). */
+  private faceFoe(): void {
+    const at = this.foe?.();
+    if (!at) return;
+    const dx = at.x - this.sprite.x;
+    if (Math.abs(dx) > 12) this.sprite.setFlipX(dx < 0); // (a foe almost straight in front: he keeps his way, no turning to and fro)
+  }
+
+  /** Where he stands (world px). */
+  where(): Point { return { x: this.sprite.x, y: this.sprite.y }; }
+
+  /** Development (battle-check): which way he faces and where. */
+  debugFacing(): { x: number; y: number; flipX: boolean; fighting: boolean; foe: Point | null } {
+    return { x: this.sprite.x, y: this.sprite.y, flipX: this.sprite.flipX, fighting: this.mode === 'fight' && !this.fallen, foe: this.mode === 'fight' && !this.fallen ? this.foe?.() ?? null : null };
   }
 
   /** From where he stands now to the square before the gate (the rounds start and end there). */

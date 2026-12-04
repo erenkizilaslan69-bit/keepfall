@@ -30,6 +30,9 @@ const HANDOFF_SECONDS = 0.7;
 const RUN_DELAY = 0.3, READY_SECONDS = 0.6;
 const FRONT_START = 1.3, FRONT_MEET = 0.6, BACK = 2.4, ROW_STEP = 0.9; // tiles from the centre
 const ROW_ORDER = ['first', 'second', 'third', 'fourth'];
+/** A melee blow lands from at most this far (tiles: the two front lines stand 1.2 apart, a second row 2.0 and a little to the side); a fighter whose
+ *  foe stands further off (a rider going for the archers in the back row) rides or walks up to it first and stays there, MELEE_STAND_OFF from it. */
+const MELEE_REACH = 2.6, MELEE_STAND_OFF = 0.7;
 
 const LOOK: Record<string, { run: string; attack: string | null; scale: number }> = {
   kalkanli: { run: 'warrior-guard', attack: null, scale: UNIT_SCALE },
@@ -59,6 +62,16 @@ interface Fighter {
   from?: Point;
   /** It has stopped running and stands in its idle pose. */
   settled?: boolean;
+  /** Its colour (for its sheets). */
+  color: PlayerColor;
+  /** Which way it faces when it has nobody in particular to face: towards the enemy line. */
+  faceLeft: boolean;
+}
+
+/** Development (tools/battle-check.mjs): every blow as it was drawn. */
+export interface StrikeLog {
+  battle: string; at: number; ai: number; ti: number; unit: string; side: number; ranged: boolean;
+  ax: number; ay: number; bx: number | null; by: number | null; faceLeft: boolean; targetDead: boolean; dist: number | null; moved: boolean;
 }
 
 interface Replay {
@@ -78,6 +91,28 @@ export class BattlePlayer {
   readonly lags: { id: string; kind: string; lagGame: number; lagReal: number; fight: number }[] = [];
   /** Development: every replay that was dropped after an error, and every one that ended: when (performance.now) it ended. */
   readonly endedAt = new Map<string, number>();
+  /** Development: the last blows drawn (battle-check reads them). */
+  readonly strikes: StrikeLog[] = [];
+
+  /** Where the nearest attacker at this castle's gate stands (world px), or null when no siege of it is replayed: the lord faces it. */
+  nearestBesieger(seat: number, x: number, y: number): Point | null {
+    let best: Point | null = null, bd = Infinity;
+    for (const r of this.replays.values()) {
+      if (r.ended || r.view.kind !== 'siege' || r.view.sides[1]?.seat !== seat) continue;
+      for (const f of r.fighters) {
+        if (!f || f.dead || f.side === 1 || !f.sprite.active) continue;
+        const d = Math.hypot(f.sprite.x - x, f.sprite.y - y);
+        if (d < bd) { bd = d; best = { x: f.sprite.x, y: f.sprite.y }; }
+      }
+    }
+    return best;
+  }
+
+  /** Development: every fighter on the field (battle-check counts those standing on each other). */
+  debugFighters(): { battle: string; side: number; unit: string; x: number; y: number; dead: boolean; tweening: boolean }[] {
+    return [...this.replays.entries()].filter(([, r]) => !r.ended).flatMap(([id, r]) => r.fighters.filter((f): f is Fighter => !!f && f.sprite.active)
+      .map((f) => ({ battle: id, side: f.side, unit: f.unit, x: f.sprite.x, y: f.sprite.y, dead: f.dead, tweening: this.scene.tweens.isTweening(f.sprite) })));
+  }
 
   /** Development: what the debug layer reads. */
   debugReplays(): { id: string; kind: string; ended: boolean; at: { x: number; y: number }; startedAt: number; fight: number; alive: number }[] {
@@ -226,10 +261,12 @@ export class BattlePlayer {
         let key = colorKey(side.color, this.ownColor, look.run);
         if (!this.scene.textures.exists(key)) key = colorKey(side.color, this.ownColor, LOOK.kilicli.run); // (never the black square)
         const sprite = this.scene.add.sprite(at.x, at.y, key).setScale(look.scale).setOrigin(0.5, unitOriginY(look.run));
-        sprite.setFlipX(sign > 0 ? f.x > 0 : f.x < 0).setDepth(at.y).setData('replay', view.id);
+        const faceLeft = sign > 0 ? f.x > 0 : f.x < 0;
+        sprite.setFlipX(faceLeft).setDepth(at.y).setData('replay', view.id);
         playRandom(sprite, key);
-        fighters[offset(view, s) + x.i] = { sprite, side: s, unit: x.unitId, ranged, front, start, back, inFront: isFront || second, dead: false, from };
-        if (courtyard) this.walk(sprite, isFront ? start : back, 1.6); // down from the courtyard to the gate
+        const fighter: Fighter = { sprite, side: s, unit: x.unitId, ranged, front, start, back, inFront: isFront || second, dead: false, from, color: side.color, faceLeft };
+        fighters[offset(view, s) + x.i] = fighter;
+        if (courtyard) this.walk(fighter, isFront ? start : back, 1.6); // down from the courtyard to the gate
       });
     }
   }
@@ -273,7 +310,7 @@ export class BattlePlayer {
       if (!f || f.side !== s || f.dead) continue;
       for (const pt of [f.start, f.front, f.back]) { pt.x += dx; pt.y += dy; }
       if (f.from) { f.from.x += dx; f.from.y += dy; }
-      if (f.sprite.active && f.settled) this.walk(f.sprite, { x: f.sprite.x + dx, y: f.sprite.y + dy }, 0.8);
+      if (f.sprite.active && f.settled) this.walk(f, { x: f.sprite.x + dx, y: f.sprite.y + dy }, 0.8);
     }
   }
 
@@ -321,7 +358,7 @@ export class BattlePlayer {
     const a = v.advances;
     for (; r.advance < a.length && a[r.advance] <= tick; r.advance += 2) {
       const f = r.fighters[a[r.advance + 1]];
-      if (f && !f.dead) { f.inFront = true; f.start = f.front; this.walk(f.sprite, f.front, 0.6 / speed); }
+      if (f && !f.dead) { f.inFront = true; f.start = f.front; this.walk(f, f.front, 0.6 / speed); }
     }
     const d = v.deaths;
     for (; r.death < d.length && d[r.death] <= tick; r.death += 2) this.fall(r.fighters[d[r.death + 1]], speed);
@@ -347,16 +384,37 @@ export class BattlePlayer {
   private strike(r: Replay, attacker: number, target: number, speed: number): void {
     const a = r.fighters[attacker], b = r.fighters[target];
     if (!a || a.dead || !a.sprite.active) return;
-    if (b) a.sprite.setFlipX(b.sprite.x < a.sprite.x);
+    // It faces its target at every blow (straight above or below it: towards the enemy line, never with its back to it).
+    const face = () => { const dx = b ? b.sprite.x - a.sprite.x : 0; a.sprite.setFlipX(b && Math.abs(dx) > 3 ? dx < 0 : a.faceLeft); };
+    face();
+    // A melee blow needs its target within reach: a fighter whose foe is further off (a rider going for the archers in the back) closes in first.
+    let moved = false, ax = a.sprite.x, ay = a.sprite.y;
+    if (b && !a.ranged && b.sprite.active) {
+      const tile = this.tilePx(), dx = a.sprite.x - b.sprite.x, dy = a.sprite.y - b.sprite.y, d = Math.hypot(dx, dy);
+      if (d > MELEE_REACH * tile) {
+        // where it stops: next to its target on the side it comes from, at the free spot (riders that go for the same archer stand side by side, not on each other)
+        const to = this.freeSpotNear(r, a, b, dx / d, dy / d, MELEE_STAND_OFF * tile);
+        a.front = { ...to }; a.start = { ...to }; a.back = { ...to }; a.inFront = true; a.from = undefined;
+        // a quick dash (the blow plays on the way and lands as it gets there); its place in the line is there from now on
+        this.scene.tweens.killTweensOf(a.sprite);
+        this.scene.tweens.add({ targets: a.sprite, x: to.x, y: to.y, duration: Math.max(60, 220 / speed), onUpdate: () => { if (a.sprite.active) a.sprite.setDepth(a.sprite.y); } });
+        moved = true; ax = to.x; ay = to.y;
+        a.sprite.setFlipX(Math.abs(b.sprite.x - to.x) > 3 ? b.sprite.x < to.x : a.faceLeft);
+      }
+    }
+    this.strikes.push({ battle: r.view.id, at: performance.now(), ai: attacker, ti: target, unit: a.unit, side: a.side, ranged: a.ranged, ax, ay,
+      bx: b?.sprite.active ? b.sprite.x : null, by: b?.sprite.active ? b.sprite.y : null, faceLeft: a.sprite.flipX, targetDead: !!b && (b.dead || !b.sprite.active),
+      dist: b?.sprite.active ? Math.hypot(b.sprite.x - ax, b.sprite.y - ay) / this.tilePx() : null, moved });
+    if (this.strikes.length > 4000) this.strikes.splice(0, 1000);
     const look = LOOK[a.unit] ?? LOOK.kilicli;
     sfx.play(a.unit === 'mancinik' ? 'catapult' : a.ranged ? 'arrow' : look.attack ? 'sword' : 'shield', this.loudness(a.sprite.x, a.sprite.y));
     if (look.attack) {
       const key = colorKey(r.view.sides[a.side].color, this.ownColor, look.attack);
       if (this.scene.anims.exists(key)) {
         a.sprite.play({ key, timeScale: Math.min(3, speed) });
-        a.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { if (!a.dead && a.sprite.active) a.sprite.anims.stop(); });
+        a.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { if (!a.dead && a.sprite.active) this.idle(a); });
       }
-    } else if (b) {
+    } else if (b && !moved) {
       // Shield bearers keep their guard up and shove.
       const dx = Math.sign(b.sprite.x - a.sprite.x) * 8;
       this.scene.tweens.add({ targets: a.sprite, x: a.sprite.x + dx, duration: 120 / speed, yoyo: true });
@@ -415,10 +473,42 @@ export class BattlePlayer {
   /** The fighter stops running and stands in its idle pose (a frozen frame of the run is what it showed before: a statue in mid-stride). */
   private settle(f: Fighter): void {
     f.settled = true;
-    if (!f.sprite.anims.isPlaying || !f.sprite.anims.currentAnim?.key.endsWith('-run')) return;
-    const run = f.sprite.anims.currentAnim.key, idle = run.replace(/(\w+)-run$/, '$1-idle');
-    if (idle !== run && this.scene.anims.exists(idle)) playRandom(f.sprite, idle);
+    const cur = f.sprite.anims.currentAnim?.key ?? '';
+    if (f.sprite.anims.isPlaying && !cur.endsWith('-run') && !cur.endsWith('-guard')) return; // (a blow or a heal is playing: it goes to its idle pose after)
+    this.idle(f);
+  }
+
+  /** Its idle pose (breathing, not a frozen frame of the run or of a blow): what a fighter that is not striking shows. */
+  private idle(f: Fighter): void {
+    if (!f.sprite.active || f.dead) return;
+    const look = LOOK[f.unit] ?? LOOK.kilicli;
+    if (look.run === 'warrior-guard') { const g = colorKey(f.color, this.ownColor, 'warrior-guard'); if (this.scene.anims.exists(g)) { playRandom(f.sprite, g); return; } }
+    const key = colorKey(f.color, this.ownColor, look.run.replace(/-(run|guard)$/, '-idle'));
+    if (this.scene.anims.exists(key)) playRandom(f.sprite, key);
     else f.sprite.anims.stop();
+  }
+
+  /** A place round <paramref name="b"/> (at `dist` px) for <paramref name="a"/> to stand in: of a few spots on the side it comes from, the one furthest from everybody else. */
+  private freeSpotNear(r: Replay, a: Fighter, b: Fighter, ux: number, uy: number, dist: number): Point {
+    let best: Point = { x: b.sprite.x + ux * dist, y: b.sprite.y + uy * dist }, bestRoom = -1;
+    // where everybody else is, or is going (one that is running somewhere already stands there as far as the others are concerned)
+    const others = r.fighters.filter((f): f is Fighter => !!f && f !== a && !f.dead && f.sprite.active)
+      .map((f) => (this.scene.tweens.isTweening(f.sprite) && f.inFront && !f.ranged ? f.front : { x: f.sprite.x, y: f.sprite.y }));
+    for (const ring of [1, 1.7]) for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2]) {
+      const c = Math.cos(turn), s = Math.sin(turn), vx = ux * c - uy * s, vy = ux * s + uy * c;
+      const p = { x: b.sprite.x + vx * dist * ring, y: b.sprite.y + vy * dist * ring };
+      let room = Infinity;
+      for (const o of others) room = Math.min(room, Math.hypot(o.x - p.x, o.y - p.y));
+      if (room > bestRoom + 6) { bestRoom = room; best = p; } // (the nearer the straight line the better, unless another spot is clearly freer)
+      if (bestRoom > dist * 0.8) return best; // (free enough: no need to look further round)
+    }
+    return best;
+  }
+
+  /** Scene pixels of one map tile. */
+  private tilePx(): number {
+    const o = toWorld({ x: 0, y: 0 }), e = toWorld({ x: 1, y: 0 });
+    return Math.hypot(e.x - o.x, e.y - o.y);
   }
 
   /** A monk heals: it raises its arms and a green sparkle rises round the one it heals. */
@@ -428,7 +518,7 @@ export class BattlePlayer {
       const key = colorKey(r.view.sides[h.side].color, this.ownColor, 'monk-heal');
       if (this.scene.anims.exists(key)) {
         h.sprite.play({ key, timeScale: Math.min(3, speed) });
-        h.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { if (!h.dead && h.sprite.active) h.sprite.anims.stop(); });
+        h.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { if (!h.dead && h.sprite.active) this.idle(h); });
       }
     }
     if (p && !p.dead && p.sprite.active && this.scene.anims.exists('monk-heal-fx')) {
@@ -464,13 +554,15 @@ export class BattlePlayer {
     this.scene.time.delayedCall(500, () => this.replays.delete(id));
   }
 
-  private walk(sprite: Phaser.GameObjects.Sprite, to: Point, seconds: number, done?: () => void): void {
+  private walk(f: Fighter, to: Point, seconds: number): void {
+    const sprite = f.sprite;
     this.scene.tweens.killTweensOf(sprite);
     if (Math.abs(to.x - sprite.x) > 2) sprite.setFlipX(to.x < sprite.x);
     this.scene.tweens.add({
       targets: sprite, x: to.x, y: to.y, duration: Math.max(50, seconds * 1000),
       onUpdate: () => { if (sprite.active) sprite.setDepth(sprite.y); },
-      onComplete: () => { if (!sprite.active) return; if (!done) sprite.anims.stop(); done?.(); },
+      // there it turns to the enemy again and stands in its idle pose (not a frozen frame of the walk, its back to the fight)
+      onComplete: () => { if (!sprite.active || f.dead) return; sprite.setFlipX(f.faceLeft); this.idle(f); },
     });
   }
 }

@@ -330,7 +330,8 @@ export class WorldScene extends Phaser.Scene {
    * after). A castle that falls goes on smouldering. Cosmetic: it only follows the replay the players in that battle already watch.
    */
   private siegeFx(seat: number, progress: number, wins: boolean, done: boolean): void {
-    (seat === this.mySeat ? this.lord : this.regions.get(seat)?.lord)?.fight(!done); // the lord swings his mace at his own gate while it is besieged
+    const lord = seat === this.mySeat ? this.lord : this.regions.get(seat)?.lord;
+    lord?.fight(!done, () => { const at = lord.where(); return this.battles.nearestBesieger(seat, at.x, at.y); }); // the lord swings his mace at his own gate while it is besieged
     const img = seat === this.mySeat ? this.castleSprite : this.otherCastles.get(seat)?.image;
     if (!img) return;
     const id = `siege:${seat}`;

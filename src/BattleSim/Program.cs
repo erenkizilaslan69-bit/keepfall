@@ -19,6 +19,7 @@ const string Usage = """
       BattleSim deste  [--cift 8] [--seed 1] [--zorluk orta|zor] [--cikti docs/deste.md]   (her deste her desteyle: bot maçlarıyla kazanma payı)
       BattleSim bot --izle [--oyuncu 2] [--zorluk orta|kolay] [--mod 15|30] [--seed 1] [--aralik 60]   (tek maçı dakika dakika göster)
       BattleSim hazirlik [--mac 50] [--seed 1]   (hazırlık sonunda kale: asker, silah, bina, stok, boşta işçi; --config ile farklı hazırlık süresi/hızı)
+      BattleSim kayit --cikti <dosya.json> [--seed 1]   (savaş denetimi için senaryoların savaş kayıtları: tools/battle-check.mjs)
       BattleSim kontrol
 
     Ortak:   --config <yol>   (varsayılan: yukarı klasörlerde config/balance.json)
@@ -138,6 +139,10 @@ try
 
         case "hazirlik":
             new HazirlikReport(rules, Int(flags, "mac", 50), Int(flags, "seed", 1)).Run();
+            return 0;
+
+        case "kayit":
+            BattleRecordExport.Write(rules, flags.GetValueOrDefault("cikti") ?? throw new FormatException("kayit --cikti <dosya.json> ister."), Int(flags, "seed", 1));
             return 0;
 
         case "kontrol":
