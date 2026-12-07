@@ -321,7 +321,7 @@ export class BattlePlayer {
             back = inside(k, list.length, groupIn);
             start = back;
             if (ranged) front = back;
-          } else if (second) start = front; // (the second row stands right behind the first, in front of the wall: it does not close in from behind it)
+          } else start = front; // (the melee comes out of the gate straight to its line in front of it and holds it there: the attackers close in)
         }
         const taken = take(x.unitId);
         // (an attacker's column stands outside the wall: a soldier of it drawn on the wall's line or behind it starts in front of it)
