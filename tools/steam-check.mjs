@@ -37,6 +37,14 @@ const serverPids = () => {
   check("Keepfall.exe carries the game's icon (not Electron's atom)", !!mine && !!atom && mine !== atom);
   const desc = (() => { try { return execSync(`powershell -NoProfile -Command "(Get-Item '${exe}').VersionInfo.FileDescription"`, { encoding: 'utf8' }).trim(); } catch { return ''; } })();
   check('Keepfall.exe is called Keepfall (Task Manager, not "Electron")', desc === 'Keepfall', desc);
+  // its version information (Properties > Details) is the game's: company, product, the version of build.json (not Electron's), copyright
+  const info = (() => { try { return JSON.parse(execSync(`powershell -NoProfile -Command "$v=(Get-Item '${exe}').VersionInfo; [Console]::OutputEncoding=[Text.Encoding]::UTF8; @{c=$v.CompanyName;p=$v.ProductName;f=$v.FileVersion;pv=$v.ProductVersion;fr=$v.FileVersionRaw.ToString();pr=$v.ProductVersionRaw.ToString();l=$v.LegalCopyright} | ConvertTo-Json -Compress"`, { encoding: 'utf8' }).trim()); } catch { return {}; } })();
+  const build = (() => { try { return JSON.parse(readFileSync(join(dirname(exe), 'build.json'), 'utf8')).version; } catch { return ''; } })();
+  const base = build.split('+')[0];
+  check('Keepfall.exe: company Red Lion Games, product Keepfall', info.c === 'Red Lion Games' && info.p === 'Keepfall', `${info.c} / ${info.p}`);
+  check("Keepfall.exe: file and product version are the game's (build.json), not Electron's", !!base && info.f === base && info.pv === build && info.fr === `${base}.0` && info.pr === `${base}.0`,
+    `file ${info.f} (${info.fr}), product ${info.pv} (${info.pr}), build.json ${build}`);
+  check('Keepfall.exe: copyright © 2026 Red Lion Games', info.l === '© 2026 Red Lion Games', info.l);
 }
 
 // ---- first launch ----

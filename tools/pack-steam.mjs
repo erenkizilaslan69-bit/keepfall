@@ -18,6 +18,8 @@ const outBase = join(root, args.includes('--out') ? args[args.indexOf('--out') +
 const pkg = join(outBase, 'Keepfall');
 const shellSrc = join(root, 'tools', 'steam', 'shell');
 const run = (cmd, cwd = root) => execSync(cmd, { cwd, stdio: 'inherit' });
+/** The game's version (build.json adds the commit) and who makes it: written into Keepfall.exe's version information. */
+const VERSION = '0.1.0', COMPANY = 'Red Lion Games', COPYRIGHT = '© 2026 Red Lion Games';
 const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
 function size(dir) { let n = 0; for (const e of readdirSync(dir, { withFileTypes: true })) { const f = join(dir, e.name); n += e.isDirectory() ? size(f) : statSync(f).size; } return n; }
 
@@ -45,9 +47,17 @@ renameSync(join(pkg, 'electron.exe'), join(pkg, 'Keepfall.exe'));
 writeFileSync(join(pkg, 'keepfall.ico'), icoOf(await iconPngs()));
 if (!existsSync(join(shellSrc, 'node_modules', 'rcedit'))) run('npm install --no-audit --no-fund', shellSrc);
 const rcedit = createRequire(join(shellSrc, 'package.json'))('rcedit');
+// The build's name: host and guest of a friend-hosted game must match (the shell and the server's /version tell it). The same version is the exe's
+// file and product version (Properties > Details; Electron's own, 45.x, before), with the company and the copyright (tools/steam-check.mjs reads them).
+let commit = 'nogit';
+try { commit = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim(); } catch { /* not a checkout */ }
+const build = `${VERSION}+${commit}`;
 await rcedit(join(pkg, 'Keepfall.exe'), {
   icon: join(pkg, 'keepfall.ico'),
-  'version-string': { ProductName: 'Keepfall', FileDescription: 'Keepfall', CompanyName: 'Keepfall', InternalName: 'Keepfall', OriginalFilename: 'Keepfall.exe', LegalCopyright: '' },
+  'file-version': VERSION, // (the numbers 0.1.0.0; the text 0.1.0)
+  'product-version': build, // (the numbers 0.1.0.0; the text with the commit)
+  'version-string': { ProductName: 'Keepfall', FileDescription: 'Keepfall', CompanyName: COMPANY, InternalName: 'Keepfall', OriginalFilename: 'Keepfall.exe',
+    LegalCopyright: COPYRIGHT },
 });
 rmSync(join(pkg, 'resources', 'default_app.asar'), { force: true });
 // only the two languages the game has (Chromium's other ~55 locale packs are ~45 MB)
@@ -55,14 +65,11 @@ for (const f of readdirSync(join(pkg, 'locales'))) if (!/^(en-US|tr)\.pak$/.test
 const app = join(pkg, 'resources', 'app');
 mkdirSync(app, { recursive: true });
 for (const f of ['main.js', 'preload.js', 'mp.js', 'tunnel.js', 'gate.js']) cpSync(join(shellSrc, f), join(app, f));
-writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'keepfall', version: '0.1.0', main: 'main.js' }, null, 2));
+writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'keepfall', version: VERSION, main: 'main.js' }, null, 2));
 // the Steam SDK binding is optional: it is shipped only when it is installed (and used only when steam.json holds an app id)
 if (existsSync(join(shellSrc, 'node_modules', 'steamworks.js'))) cpSync(join(shellSrc, 'node_modules', 'steamworks.js'), join(app, 'node_modules', 'steamworks.js'), { recursive: true });
 writeFileSync(join(pkg, 'steam.json'), JSON.stringify({ appId: 0, note: 'Put the Steamworks app id here (a number above 0) to switch Steam on; 0 = off.' }, null, 2) + '\n');
-// The build's name: host and guest of a friend-hosted game must match (the shell and the server's /version tell it).
-let commit = 'nogit';
-try { commit = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim(); } catch { /* not a checkout */ }
-writeFileSync(join(pkg, 'build.json'), JSON.stringify({ version: `0.1.0+${commit}` }, null, 2) + '\n');
+writeFileSync(join(pkg, 'build.json'), JSON.stringify({ version: build }, null, 2) + '\n');
 
 // 3. the game server, self-contained, with its rules and the client
 const server = join(pkg, 'server');
