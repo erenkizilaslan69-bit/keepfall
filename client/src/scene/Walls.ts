@@ -5,6 +5,7 @@ import { TILE, type Point } from './layout';
 import { MAP_SCALE } from './mapscale';
 import { GatePaving } from './Roads';
 import { CourtyardFloor } from './CourtyardFloor';
+import { FEATURE_BIG_TOWERS } from '../features';
 
 // The wall around a castle's region (16×12 tiles), on the region's edge so every building and worker is inside. It is only a picture of the
 // castle's wall level (the server decides the level): 1 a wooden fence, 2 a stone wall, 3 a thick stone wall with towers. The road leaves
@@ -39,6 +40,14 @@ export function cutWallFrames(scene: Phaser.Scene): void {
 
 /** Sizes by level: scale of the stone pieces and the tower scale. */
 const STONE = { 2: { scale: 0.42, tower: 0.5 }, 3: { scale: 0.55, tower: 0.62 } } as const;
+/**
+ * The corner towers at the pack's own pixel size (×1: a whole multiple, so its pixels stay square; the body ~100 px wide, ~183 px tall, the old ones
+ * ×0.62). Each sits in its corner with its outer side on the wall's outer line (the north-south road passes just outside the gate side's line).
+ * FEATURE_BIG_TOWERS off: the old towers.
+ */
+const BIG_TOWER = 1;
+/** Half the tower's stone body, as a share of its picture's width (the picture has a margin: the body is x 12..115 of 128). */
+const TOWER_BODY = 0.39;
 
 export class WallRing {
   private level = 0;
@@ -95,7 +104,6 @@ export class WallRing {
 
   get isFallen(): boolean { return this.fallen; }
 
-  /** The castle has fallen: the wall greys out, the towers are gone (with dust). */
   /**
    * A marching column keeps off the wall: is `p` (scene px, a soldier's feet) on it or on a tower, near enough that the soldier's body would stand on it,
    * or does the step from `from` (the column's own line, on the road) to `p` go through the wall anywhere but the gate? The stone wall's lines (the fence
@@ -113,18 +121,29 @@ export class WallRing {
     const onSide = p.y > T - OUT && p.y < B + OUT && ((p.x > L - BODY && p.x < L + SIDE + BODY) || (p.x > R - SIDE - BODY && p.x < R + BODY));
     const onRow = p.x > L - BODY && p.x < R + BODY && ((p.y > T - OUT && p.y < T + NORTH) || (p.y > B - SOUTH && p.y < B + OUT));
     if ((onSide || onRow) && !inGate(p)) return true;
-    for (const t of this.towers) if (t.active && Math.abs(p.x - t.x) < t.displayWidth * 0.3 + BODY && p.y > t.y - 46 && p.y < t.y + 10) return true;
+    // a tower's foot: its stone body across, its round base (about a fifth of its height) deep; in front of it (south) is free
+    for (const t of this.towers) {
+      if (!t.active) continue;
+      const big = t.displayWidth > 100, half = t.displayWidth * (big ? TOWER_BODY - 0.03 : 0.3) + BODY, deep = Math.max(46, t.displayHeight * 0.22);
+      if (Math.abs(p.x - t.x) < half && p.y > t.y - deep && p.y < t.y + 10) return true;
+    }
     const inside = (q: Point) => q.x > L && q.x < R && q.y > T && q.y < B;
     return inside(p) !== inside(from) && !inGate(p) && !inGate(from);
   }
 
-  ruin(fx?: { dust(x: number, y: number, scale: number, tint: number): void }): void {
+  /**
+   * The castle has fallen: the wall goes sooty grey and every tower is a ruin (its top broken off, dark, with dust; Effects.ruin, the same as the
+   * castle's), standing where it stood: a ruined tower still blocks the way.
+   */
+  ruin(fx?: { dust(x: number, y: number, scale: number, tint: number): void; ruin?(image: Phaser.GameObjects.Image, restScale: number): void }): void {
     if (this.fallen) return;
     this.fallen = true;
-    this.rt?.setAlpha(1).setTint(0x6f6a68); // solid, sooty stone (the towers are gone below); never see-through
+    this.rt?.setAlpha(1).setTint(0x6f6a68); // solid, sooty stone; never see-through
     this.floor?.ruin();
-    for (const t of this.towers) { fx?.dust(t.x, t.y - 30, 1.6, 0x8a7a66); t.destroy(); }
-    this.towers = [];
+    for (const t of this.towers) {
+      fx?.dust(t.x, t.y - t.displayHeight * 0.2, 1.6, 0x8a7a66);
+      if (fx?.ruin) fx.ruin(t, t.scaleY); else t.setTint(0x6f6a68);
+    }
   }
 
   destroy(): void {
@@ -213,10 +232,12 @@ export class WallRing {
       const img = this.scene.add.image(this.origin.x + x, this.origin.y + baseY, key).setOrigin(0.5, 0.92).setScale(towerScale).setDepth(this.origin.y + baseY);
       this.towers.push(img);
     };
-    const cornerTower = (x: number, y: number) => put(x, y);
+    // big: the body's outer side on the wall's outer line (the gate side's road passes just outside it), the foot on the wall's corner
+    const inset = FEATURE_BIG_TOWERS ? 128 * BIG_TOWER * TOWER_BODY : 26;
+    const cornerTower = (x: number, y: number) => put(x, y, FEATURE_BIG_TOWERS ? BIG_TOWER : tower);
     if (level === 3) {
-      cornerTower(L + 26, T + band + 8); cornerTower(R - 26, T + band + 8);
-      cornerTower(L + 26, B - 4); cornerTower(R - 26, B - 4);
+      cornerTower(L + inset, T + band + 8); cornerTower(R - inset, T + band + 8);
+      cornerTower(L + inset, B - 4); cornerTower(R - inset, B - 4);
       // the gate towers stand off the road: the north one just above it, the south one far enough down that its body does not cover the opening
       put(gx, gate[0] - 2, 0.55); put(gx, gate[1] + 128, 0.55);
     } else {
